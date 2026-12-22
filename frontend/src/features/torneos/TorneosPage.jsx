@@ -541,96 +541,161 @@ export const TorneosPage = () => {
         </Stack>
 
         <Collapse in={filtersOpen}>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1}
-            sx={{ width: "100%" }}
-            component="form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPage(0);
-              loadTorneos();
-            }}
-          >
-            {tab !== 2 && (
-              <TextField
-                size="small"
-                placeholder="Nombre de torneo..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
+          <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2.5 }}>
+            <Stack spacing={1.5}>
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                sx={{ width: "100%" }}
+                component="form"
+                onSubmit={(e) => {
+                  e.preventDefault();
                   setPage(0);
-                }}
-                sx={{ flex: 1, minWidth: 160 }}
-              />
-            )}
-            {tab !== 2 && (
-              <TextField
-                size="small"
-                placeholder="Año"
-                sx={{ width: { xs: "100%", sm: 90 } }}
-                value={fechaFiltro}
-                onChange={(e) => {
-                  setFechaFiltro(e.target.value);
-                  setPage(0);
-                }}
-              />
-            )}
-            <FormControl size="small" sx={{ flex: 1, minWidth: 150 }}>
-              <InputLabel>Categoría</InputLabel>
-              <Select
-                label="Categoría"
-                value={tipoFiltro}
-                onChange={(e) => {
-                  setTipoFiltro(e.target.value);
-                  setPage(0);
+                  loadTorneos();
                 }}
               >
-                <MenuItem value="all">Todas</MenuItem>
-                {categoriasVisibles.map((tc) => (
-                  <MenuItem key={tc.id} value={String(tc.id)}>
-                    {tc.nombre}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            {tab === 0 && (
-              <FormControl size="small" sx={{ flex: 1, minWidth: 130 }}>
-                <InputLabel>Estado</InputLabel>
-                <Select
-                  label="Estado"
-                  value={estadoFiltro}
-                  onChange={(e) => {
-                    setEstadoFiltro(e.target.value);
-                    setPage(0);
-                  }}
+                {tab !== 2 && tab !== 3 && (
+                  <TextField
+                    size="small"
+                    placeholder="Nombre de torneo..."
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(0);
+                    }}
+                    sx={{ flex: 1, minWidth: 160 }}
+                  />
+                )}
+                {tab === 3 && (
+                  <TextField
+                    size="small"
+                    placeholder="Buscar jugador (apellido o nombre)..."
+                    value={jugadorSearch}
+                    onChange={(e) => setJugadorSearch(e.target.value)}
+                    sx={{ flex: 1, minWidth: 180 }}
+                  />
+                )}
+                {tab !== 2 && (
+                  <TextField
+                    size="small"
+                    placeholder="Año"
+                    sx={{ width: { xs: "100%", sm: 90 } }}
+                    value={fechaFiltro}
+                    onChange={(e) => {
+                      setFechaFiltro(e.target.value);
+                      setPage(0);
+                    }}
+                  />
+                )}
+                <FormControl size="small" sx={{ flex: 1, minWidth: 150 }}>
+                  <InputLabel>Categoría</InputLabel>
+                  <Select
+                    label="Categoría"
+                    value={tipoFiltro}
+                    onChange={(e) => {
+                      setTipoFiltro(e.target.value);
+                      setPage(0);
+                    }}
+                  >
+                    <MenuItem value="all">Todas</MenuItem>
+                    {categoriasVisibles.map((tc) => (
+                      <MenuItem key={tc.id} value={String(tc.id)}>
+                        {tc.nombre}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                {tab === 0 && (
+                  <FormControl size="small" sx={{ flex: 1, minWidth: 130 }}>
+                    <InputLabel>Estado</InputLabel>
+                    <Select
+                      label="Estado"
+                      value={estadoFiltro}
+                      onChange={(e) => {
+                        setEstadoFiltro(e.target.value);
+                        setPage(0);
+                      }}
+                    >
+                      <MenuItem value="2">Todos</MenuItem>
+                      <MenuItem value="0">En curso</MenuItem>
+                      <MenuItem value="1">Finalizado</MenuItem>
+                    </Select>
+                  </FormControl>
+                )}
+                {tab === 3 && (
+                  <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 130 } }}>
+                    <InputLabel>Estado</InputLabel>
+                    <Select
+                      label="Estado"
+                      value={jugadorEstado}
+                      onChange={(e) => setJugadorEstado(e.target.value)}
+                    >
+                      <MenuItem value="0">Activos</MenuItem>
+                      <MenuItem value="1">Inactivos</MenuItem>
+                      <MenuItem value="all">Todos</MenuItem>
+                    </Select>
+                  </FormControl>
+                )}
+                {tab === 2 && (
+                  <FormControl size="small" sx={{ flex: 1, minWidth: 160 }}>
+                    <InputLabel>Equipo Talleres</InputLabel>
+                    <Select
+                      label="Equipo Talleres"
+                      value={talleresEquipoFiltro}
+                      onChange={(e) => setTalleresEquipoFiltro(e.target.value)}
+                    >
+                      <MenuItem value="all">Todos (A y B)</MenuItem>
+                      <MenuItem value="1">Talleres A</MenuItem>
+                      <MenuItem value="2">Talleres B</MenuItem>
+                    </Select>
+                  </FormControl>
+                )}
+                {tab !== 2 && tab !== 3 && (
+                  <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
+                    Buscar
+                  </Button>
+                )}
+              </Stack>
+              {tab === 3 && (
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  alignItems="center"
+                  sx={{ overflowX: "auto", flexWrap: { xs: "nowrap", sm: "wrap" }, pb: 0.5 }}
                 >
-                  <MenuItem value="2">Todos</MenuItem>
-                  <MenuItem value="0">En curso</MenuItem>
-                  <MenuItem value="1">Finalizado</MenuItem>
-                </Select>
-              </FormControl>
-            )}
-            {tab === 2 && (
-              <FormControl size="small" sx={{ flex: 1, minWidth: 160 }}>
-                <InputLabel>Equipo Talleres</InputLabel>
-                <Select
-                  label="Equipo Talleres"
-                  value={talleresEquipoFiltro}
-                  onChange={(e) => setTalleresEquipoFiltro(e.target.value)}
-                >
-                  <MenuItem value="all">Todos (A y B)</MenuItem>
-                  <MenuItem value="1">Talleres A</MenuItem>
-                  <MenuItem value="2">Talleres B</MenuItem>
-                </Select>
-              </FormControl>
-            )}
-            {tab !== 2 && (
-              <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
-                Buscar
-              </Button>
-            )}
-          </Stack>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ whiteSpace: "nowrap", mr: 0.5 }}>
+                    Ordenar por:
+                  </Typography>
+                  {[
+                    ["jugador", "Jugador"],
+                    ["pj", "PJ"],
+                    ["gol", "Goles"],
+                    ["amarilla", "Am."],
+                    ["azul", "Az."],
+                    ["falta", "Faltas"],
+                    ["suspendido", "Susp."],
+                  ].map(([col, label]) => (
+                    <Chip
+                      key={col}
+                      size="small"
+                      label={plSortBy === col ? `${label} ${plSortDir === "asc" ? "↑" : "↓"}` : label}
+                      color={plSortBy === col ? "primary" : "default"}
+                      variant={plSortBy === col ? "filled" : "outlined"}
+                      onClick={() => {
+                        if (plSortBy === col) {
+                          setPlSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                        } else {
+                          setPlSortBy(col);
+                          setPlSortDir(col === "jugador" ? "asc" : "desc");
+                        }
+                      }}
+                      sx={{ fontWeight: 700, flexShrink: 0 }}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </Stack>
+          </Paper>
         </Collapse>
       </Stack>
 
@@ -646,9 +711,29 @@ export const TorneosPage = () => {
         );
 
         return (
-          <Stack spacing={3}>
+          <Stack spacing={2.5}>
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+              {[
+                { val: "2", label: "Todos", color: "primary" },
+                { val: "0", label: "En curso", color: "success" },
+                { val: "1", label: "Finalizado", color: "inherit" },
+              ].map((opt) => (
+                <Button
+                  key={opt.val}
+                  size="small"
+                  color={opt.color}
+                  variant={estadoFiltro === opt.val ? "contained" : "outlined"}
+                  onClick={() => {
+                    setEstadoFiltro(opt.val);
+                    setPage(0);
+                  }}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </Stack>
             {years.map(([year, list]) => (
-              <Box key={year}>
+              <Paper key={year} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
                 <Stack direction="row" spacing={1} alignItems="center" mb={1.5}>
                   <Box
                     sx={{
@@ -667,7 +752,7 @@ export const TorneosPage = () => {
                     sx={{ height: 22, fontWeight: 700, bgcolor: "action.hover" }}
                   />
                 </Stack>
-                <Grid container spacing={1.5}>
+                <Grid container spacing={1.25}>
                   {list.map((t) => (
                     <Grid size={{ xs: 6, sm: 4, md: 3, lg: 2 }} key={t.id}>
                       <Card
@@ -816,7 +901,7 @@ export const TorneosPage = () => {
                     </Grid>
                   ))}
                 </Grid>
-              </Box>
+              </Paper>
             ))}
             {items.length === 0 && (
               <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
@@ -1218,15 +1303,6 @@ export const TorneosPage = () => {
       )}
 
       {tab === 3 && (() => {
-        const handlePlSort = (col) => {
-          if (plSortBy === col) {
-            setPlSortDir((d) => (d === "asc" ? "desc" : "asc"));
-          } else {
-            setPlSortBy(col);
-            setPlSortDir(col === "jugador" ? "asc" : "desc");
-          }
-        };
-
         const qJug = jugadorSearch.trim().toLowerCase();
         const filteredPlantel = qJug
           ? plantelGlobal.filter((p) =>
@@ -1246,59 +1322,14 @@ export const TorneosPage = () => {
 
         return (
           <Stack spacing={2}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }} justifyContent="space-between" flexWrap="wrap" useFlexGap>
-              <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                <Typography variant="caption" color="text.secondary" fontWeight={700} mr={0.5}>
-                  Ordenar por:
-                </Typography>
-                {[
-                  ["jugador", "Jugador"],
-                  ["pj", "PJ"],
-                  ["gol", "Goles"],
-                  ["amarilla", "Am."],
-                  ["azul", "Az."],
-                  ["falta", "Faltas"],
-                  ["suspendido", "Susp."],
-                ].map(([col, label]) => (
-                  <Chip
-                    key={col}
-                    size="small"
-                    label={plSortBy === col ? `${label} ${plSortDir === "asc" ? "↑" : "↓"}` : label}
-                    color={plSortBy === col ? "primary" : "default"}
-                    variant={plSortBy === col ? "filled" : "outlined"}
-                    onClick={() => handlePlSort(col)}
-                    sx={{ fontWeight: 700 }}
-                  />
-                ))}
-              </Stack>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-                <Chip
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                  label={`${sortedPlantel.length} ${sortedPlantel.length === 1 ? "jugador" : "jugadores"}`}
-                  sx={{ fontWeight: 700 }}
-                />
-                <FormControl size="small" sx={{ minWidth: 120 }}>
-                  <InputLabel>Estado</InputLabel>
-                  <Select
-                    label="Estado"
-                    value={jugadorEstado}
-                    onChange={(e) => setJugadorEstado(e.target.value)}
-                  >
-                    <MenuItem value="0">Activos</MenuItem>
-                    <MenuItem value="1">Inactivos</MenuItem>
-                    <MenuItem value="all">Todos</MenuItem>
-                  </Select>
-                </FormControl>
-                <TextField
-                  size="small"
-                  placeholder="Buscar jugador (apellido o nombre)..."
-                  value={jugadorSearch}
-                  onChange={(e) => setJugadorSearch(e.target.value)}
-                  sx={{ minWidth: { xs: "100%", sm: 240 } }}
-                />
-              </Stack>
+            <Stack direction="row" justifyContent="flex-end">
+              <Chip
+                size="small"
+                color="primary"
+                variant="outlined"
+                label={`${sortedPlantel.length} ${sortedPlantel.length === 1 ? "jugador" : "jugadores"}`}
+                sx={{ fontWeight: 700 }}
+              />
             </Stack>
             <Box>
               <Grid container spacing={1.5}>

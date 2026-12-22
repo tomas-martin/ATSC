@@ -761,55 +761,68 @@ export const TorneoDetallePage = () => {
 
       {effectiveTab === 1 && (
         <Stack spacing={2}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
-            <FormControl size="small" sx={{ minWidth: 160 }}>
-              <InputLabel>Fecha</InputLabel>
-              <Select
-                label="Fecha"
-                value={fechaNro}
-                onChange={(e) => {
-                  setFechaNro(e.target.value);
-                }}
-              >
-                <MenuItem value="all">Todas las fechas</MenuItem>
-                {(torneo?.fechas || []).map((f) => (
-                  <MenuItem key={f} value={String(f)}>
-                    {formatFechaLabel(f, torneo?.cantFecha, torneo?.fase, false)}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+          <Paper variant="outlined" sx={{ p: { xs: 1.25, sm: 1.5 }, borderRadius: 2.5 }}>
+            <Stack spacing={1.25}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} justifyContent="space-between">
+                <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 170 } }}>
+                  <InputLabel>Fecha</InputLabel>
+                  <Select
+                    label="Fecha"
+                    value={fechaNro}
+                    onChange={(e) => {
+                      setFechaNro(e.target.value);
+                    }}
+                  >
+                    <MenuItem value="all">Todas las fechas</MenuItem>
+                    {(torneo?.fechas || []).map((f) => (
+                      <MenuItem key={f} value={String(f)}>
+                        {formatFechaLabel(f, torneo?.cantFecha, torneo?.fase, false)}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
 
-            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap alignItems="center" flex={1}>
-              {(torneo?.fechas || []).map((f) => (
-                <Button
-                  key={f}
-                  size="small"
-                  variant={fechaNro === String(f) ? "contained" : "outlined"}
-                  onClick={() => setFechaNro(String(f))}
-                  sx={{ minWidth: 38, px: 1 }}
+                <Stack direction="row" spacing={1} alignItems="center" justifyContent={{ xs: "space-between", sm: "flex-end" }}>
+                  <Button
+                    size="small"
+                    variant={soloTalleres ? "contained" : "outlined"}
+                    color="primary"
+                    onClick={() => setSoloTalleres((v) => !v)}
+                    sx={{ whiteSpace: "nowrap" }}
+                  >
+                    Solo Talleres
+                  </Button>
+
+                  {canWrite && (
+                    <Button variant="contained" size="small" startIcon={<Plus size={16} />} onClick={openNewPartido}>
+                      Nuevo partido
+                    </Button>
+                  )}
+                </Stack>
+              </Stack>
+
+              {(torneo?.fechas || []).length > 0 && (
+                <Stack
+                  direction="row"
+                  spacing={0.5}
+                  alignItems="center"
+                  sx={{ width: "100%", overflowX: "auto", pb: 0.5 }}
                 >
-                  {formatFechaLabel(f, torneo?.cantFecha, torneo?.fase, true)}
-                </Button>
-              ))}
+                  {(torneo?.fechas || []).map((f) => (
+                    <Button
+                      key={f}
+                      size="small"
+                      variant={fechaNro === String(f) ? "contained" : "outlined"}
+                      onClick={() => setFechaNro(String(f))}
+                      sx={{ minWidth: 38, px: 1, flexShrink: 0 }}
+                    >
+                      {formatFechaLabel(f, torneo?.cantFecha, torneo?.fase, true)}
+                    </Button>
+                  ))}
+                </Stack>
+              )}
             </Stack>
-
-            <Button
-              size="small"
-              variant={soloTalleres ? "contained" : "outlined"}
-              color="primary"
-              onClick={() => setSoloTalleres((v) => !v)}
-              sx={{ whiteSpace: "nowrap" }}
-            >
-              Solo Talleres
-            </Button>
-
-            {canWrite && (
-              <Button variant="contained" size="small" startIcon={<Plus size={16} />} onClick={openNewPartido}>
-                Nuevo partido
-              </Button>
-            )}
-          </Stack>
+          </Paper>
 
           {(() => {
             const visiblePartidos = soloTalleres
@@ -1193,8 +1206,13 @@ export const TorneoDetallePage = () => {
 
       {effectiveTab === 2 && isAuthenticated && (
         <Stack spacing={2}>
-          <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-            <Typography variant="caption" color="text.secondary" fontWeight={700} mr={0.5}>
+          <Stack
+            direction="row"
+            spacing={0.75}
+            alignItems="center"
+            sx={{ overflowX: "auto", flexWrap: { xs: "nowrap", sm: "wrap" }, pb: 0.5 }}
+          >
+            <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ whiteSpace: "nowrap", mr: 0.5 }}>
               Ordenar por:
             </Typography>
             {[
@@ -1213,7 +1231,7 @@ export const TorneoDetallePage = () => {
                 color={plSortBy === col ? "primary" : "default"}
                 variant={plSortBy === col ? "filled" : "outlined"}
                 onClick={() => handlePlSort(col)}
-                sx={{ fontWeight: 700 }}
+                sx={{ fontWeight: 700, flexShrink: 0 }}
               />
             ))}
           </Stack>
