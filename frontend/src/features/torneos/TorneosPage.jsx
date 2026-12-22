@@ -732,7 +732,9 @@ export const TorneosPage = () => {
                 </Button>
               ))}
             </Stack>
-            {years.map(([year, list]) => (
+            <Box sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto", pr: 0.5 }}>
+              <Stack spacing={2}>
+                {years.map(([year, list]) => (
               <Paper key={year} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
                 <Stack direction="row" spacing={1} alignItems="center" mb={1.5}>
                   <Box
@@ -908,6 +910,8 @@ export const TorneosPage = () => {
                 <Typography color="text.secondary">Sin torneos</Typography>
               </Paper>
             )}
+              </Stack>
+            </Box>
           </Stack>
         );
       })()}
@@ -1142,7 +1146,11 @@ export const TorneosPage = () => {
             </Paper>
           )}
 
-          <TableContainer component={Paper} variant="outlined">
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto" }}
+          >
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -1245,7 +1253,11 @@ export const TorneosPage = () => {
               Exportar
             </Button>
           </Stack>
-          <TableContainer component={Paper} variant="outlined">
+          <TableContainer
+            component={Paper}
+            variant="outlined"
+            sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto" }}
+          >
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -1331,7 +1343,7 @@ export const TorneosPage = () => {
                 sx={{ fontWeight: 700 }}
               />
             </Stack>
-            <Box>
+            <Box sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto", pr: 0.5 }}>
               <Grid container spacing={1.5}>
                 {sortedPlantel.map((p) => {
                   const initials = `${(p.apellido || "")[0] || ""}${(p.nombre || "")[0] || ""}`.toUpperCase();
