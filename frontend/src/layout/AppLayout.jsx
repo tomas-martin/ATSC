@@ -37,7 +37,7 @@ const DRAWER_WIDTH = 240;
 const DRAWER_COLLAPSED = 64;
 
 export const AppLayout = () => {
-  const { isAuthenticated, isAdmin, isSubComision } = useAuth();
+  const { isAuthenticated, isAdmin, isSubComision, canViewCuotas } = useAuth();
   const location = useLocation();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -59,7 +59,9 @@ export const AppLayout = () => {
               title: "ATSC",
               items: [
                 { label: "Asistencia", path: "/asistencia", icon: <CalendarCheck size={18} /> },
-                { label: "Cuotas", path: "/cuotas", icon: <Wallet size={18} /> },
+                ...(canViewCuotas
+                  ? [{ label: "Cuotas", path: "/cuotas", icon: <Wallet size={18} /> }]
+                  : []),
                 { label: "Categorías", path: "/categorias", icon: <ClipboardList size={18} /> },
                 { label: "Personas", path: "/personas", icon: <Users size={18} /> },
               ],
@@ -92,7 +94,7 @@ export const AppLayout = () => {
           ]
         : []),
     ],
-    [isAuthenticated, isSubComision, isAdmin]
+    [isAuthenticated, isSubComision, isAdmin, canViewCuotas]
   );
 
   const renderDrawerContent = (collapsed, onItemClick) => (

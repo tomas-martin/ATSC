@@ -40,3 +40,16 @@ export function requireWrite(req, res, next) {
   }
   next();
 }
+
+export function requireCuotasAccess(req, res, next) {
+  if (
+    !req.user ||
+    (req.user.rol !== 'admin' &&
+      req.user.tipo !== 1 &&
+      !req.user.subComision &&
+      Number(req.user.tipo) === 0)
+  ) {
+    return res.status(403).json({ error: 'Permiso denegado: no tiene acceso a Cuotas' });
+  }
+  next();
+}

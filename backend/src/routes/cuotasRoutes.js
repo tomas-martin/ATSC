@@ -6,12 +6,12 @@ import {
   listCuotasPersona,
   upsertCuotaPersona,
 } from '../controllers/cuotasController.js';
-import { requireAuth, requireWrite } from '../middlewares/auth.js';
+import { requireAuth, requireCuotasAccess, requireWrite } from '../middlewares/auth.js';
 import { validateBody } from '../middlewares/validate.js';
 
 const router = express.Router();
 
-router.use(requireAuth);
+router.use(requireAuth, requireCuotasAccess);
 
 router.get('/resumen', getResumenCuotas);
 router.get('/persona/:personaId', listCuotasPersona);

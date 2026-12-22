@@ -68,7 +68,7 @@ export const AppRouter = () => {
         <Route
           path="/cuotas"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requireCuotasAccess>
               <CuotasPage />
             </ProtectedRoute>
           }

@@ -54,6 +54,7 @@ export const AuthProvider = ({ children }) => {
     const isAdmin = Boolean(user && (user.rol === "admin" || user.tipo === 1));
     const isSubComision = Boolean(user && (isAdmin || user.subComision));
     const canWrite = Boolean(user && user.rol !== "lectura" && user.tipo !== 2);
+    const canViewCuotas = Boolean(user && (isAdmin || user.subComision || user.tipo !== 0));
 
     return {
       user,
@@ -62,6 +63,7 @@ export const AuthProvider = ({ children }) => {
       isAdmin,
       isSubComision,
       canWrite,
+      canViewCuotas,
       login,
       logout,
       refreshSession: loadSession,
