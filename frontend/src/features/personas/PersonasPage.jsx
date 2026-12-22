@@ -24,7 +24,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { PersonaDialog } from "./PersonaDialog";
 
@@ -177,7 +177,7 @@ export const PersonasPage = () => {
                 <TableCell>
                   <Stack direction="row" alignItems="center" spacing={1.5}>
                     <Avatar
-                      src={p.tieneFoto ? `/api/personas/${p.id}/foto` : undefined}
+                      src={p.tieneFoto ? apiUrl(`personas/${p.id}/foto`) : undefined}
                       sx={{ width: 32, height: 32, fontSize: 12 }}
                     >
                       {p.apellido?.[0]}

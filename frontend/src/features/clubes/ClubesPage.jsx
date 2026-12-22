@@ -25,7 +25,7 @@ import {
   Typography,
 } from "@mui/material";
 import { ExternalLink, MapPin, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { RivalHistoricoDialog } from "./RivalHistoricoDialog";
 
@@ -212,7 +212,7 @@ export const ClubesPage = () => {
                           <Chip
                             avatar={
                               <Avatar
-                                src={eq.escudo ? `/api/escudos/${eq.escudo}` : undefined}
+                                src={eq.escudo ? apiUrl(`escudos/${eq.escudo}`) : undefined}
                                 alt={eq.nombre}
                               >
                                 {eq.nombre?.[0]}

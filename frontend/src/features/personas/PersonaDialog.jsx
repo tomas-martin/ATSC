@@ -31,7 +31,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Check, Plus, Trash2, Upload, X } from "lucide-react";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 import { DateTimePickerField } from "../../components/DateTimePickerField";
 
 const EMPTY_PERSONA = {
@@ -492,7 +492,7 @@ export const PersonaDialog = ({ open, personaId, tiposPersona, canWrite, onClose
           {tab === 3 && personaId && (
             <Stack spacing={2} alignItems="center" py={2}>
               <Avatar
-                src={tieneFoto ? `/api/personas/${personaId}/foto?v=${fotoVersion}` : undefined}
+                src={tieneFoto ? apiUrl(`personas/${personaId}/foto?v=${fotoVersion}`) : undefined}
                 sx={{ width: 120, height: 120, fontSize: 36 }}
               >
                 {form.nombre?.[0]}

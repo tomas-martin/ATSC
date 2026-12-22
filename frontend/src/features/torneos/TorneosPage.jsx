@@ -36,7 +36,7 @@ import {
 } from "@mui/material";
 import { BarChart3, Calendar, FileDown, ListOrdered, Pencil, Plus, Search, Trash2, Trophy, Users } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { JugadorHistorialDialog } from "./JugadorHistorialDialog";
 
@@ -743,7 +743,7 @@ export const TorneosPage = () => {
                                   t.campeonId === 1
                                     ? "/escudo.png"
                                     : t.campeonEscudo
-                                      ? `/api/escudos/${t.campeonEscudo}`
+                                      ? apiUrl(`escudos/${t.campeonEscudo}`)
                                       : undefined
                                 }
                                 alt={t.campeonNombre}
@@ -923,7 +923,7 @@ export const TorneosPage = () => {
                           <Stack direction="row" spacing={1.5} alignItems="center">
                             <Avatar
                               variant="square"
-                              src={r.id === 1 ? "/escudo.png" : r.escudo ? `/api/escudos/${r.escudo}` : undefined}
+                              src={r.id === 1 ? "/escudo.png" : r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
                               alt={r.nombre}
                               sx={{ width: 64, height: 64, bgcolor: "transparent" }}
                               imgProps={{ style: { objectFit: "contain" } }}
@@ -1007,7 +1007,7 @@ export const TorneosPage = () => {
                         >
                           <Avatar
                             variant="square"
-                            src={r.id === 1 ? "/escudo.png" : r.escudo ? `/api/escudos/${r.escudo}` : undefined}
+                            src={r.id === 1 ? "/escudo.png" : r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
                             alt={r.nombre}
                             sx={{ width: 64, height: 64, bgcolor: "transparent" }}
                             imgProps={{ style: { objectFit: "contain" } }}
@@ -1060,7 +1060,7 @@ export const TorneosPage = () => {
                       <Stack direction="row" alignItems="center" spacing={1}>
                         {t.campeonEscudo && (
                           <Avatar
-                            src={`/api/escudos/${t.campeonEscudo}`}
+                            src={apiUrl(`escudos/${t.campeonEscudo}`)}
                             sx={{ width: 24, height: 24, bgcolor: "transparent" }}
                             imgProps={{ style: { objectFit: "contain" } }}
                           />
@@ -1303,7 +1303,7 @@ export const TorneosPage = () => {
                       >
                         <Stack direction="row" spacing={1.5} alignItems="center">
                           <Avatar
-                            src={p.tieneFoto ? `/api/personas/${p.personaId}/foto` : undefined}
+                            src={p.tieneFoto ? apiUrl(`personas/${p.personaId}/foto`) : undefined}
                             alt={`${p.apellido}, ${p.nombre}`}
                             sx={{ width: 46, height: 46, bgcolor: "primary.main", fontWeight: 800, fontSize: "0.9rem" }}
                           >

@@ -7,6 +7,9 @@ dist-ssr/
 !.env.example
 *.log
 uploads/
+!backend/uploads/
+backend/uploads/*
+!backend/uploads/escudos/
 .DS_Store
 
 # Database dumps with sensitive data

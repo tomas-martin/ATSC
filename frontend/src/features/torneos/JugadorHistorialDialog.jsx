@@ -21,7 +21,7 @@ import {
 } from "@mui/material";
 import { Ban, CalendarCheck, ChevronLeft, ChevronRight, Square, Trophy } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 
 const BallIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -159,7 +159,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
         }}
       >
         <Avatar
-          src={personaId ? `/api/personas/${personaId}/foto` : undefined}
+          src={personaId ? apiUrl(`personas/${personaId}/foto`) : undefined}
           sx={{ width: 52, height: 52, bgcolor: "rgba(255,255,255,0.2)", fontWeight: 800 }}
         >
           {initials}
@@ -487,7 +487,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                     >
                       <Avatar
                         variant="square"
-                        src={r.escudo ? `/api/escudos/${r.escudo}` : undefined}
+                        src={r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
                         alt={r.nombre || ""}
                         sx={{ width: 44, height: 44, bgcolor: "transparent" }}
                         imgProps={{ style: { objectFit: "contain" } }}
@@ -626,7 +626,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                               t.finalLocalId === 1
                                 ? "/escudo.png"
                                 : t.finalLocalEscudo
-                                  ? `/api/escudos/${t.finalLocalEscudo}`
+                                  ? apiUrl(`escudos/${t.finalLocalEscudo}`)
                                   : undefined
                             }
                             sx={{ width: 28, height: 28, bgcolor: "transparent" }}
@@ -641,7 +641,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                               t.finalVisitanteId === 1
                                 ? "/escudo.png"
                                 : t.finalVisitanteEscudo
-                                  ? `/api/escudos/${t.finalVisitanteEscudo}`
+                                  ? apiUrl(`escudos/${t.finalVisitanteEscudo}`)
                                   : undefined
                             }
                             sx={{ width: 28, height: 28, bgcolor: "transparent" }}
@@ -703,7 +703,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                               </Typography>
                               <Avatar
                                 variant="square"
-                                src={m.equipoLocalId === 1 ? "/escudo.png" : m.localEscudo ? `/api/escudos/${m.localEscudo}` : undefined}
+                                src={m.equipoLocalId === 1 ? "/escudo.png" : m.localEscudo ? apiUrl(`escudos/${m.localEscudo}`) : undefined}
                                 sx={{ width: 24, height: 24, bgcolor: "transparent" }}
                                 imgProps={{ style: { objectFit: "contain" } }}
                               />
@@ -714,7 +714,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                             <Stack direction="row" spacing={0.5} alignItems="center" flex={1} minWidth={0}>
                               <Avatar
                                 variant="square"
-                                src={m.equipoVisitanteId === 1 ? "/escudo.png" : m.visitanteEscudo ? `/api/escudos/${m.visitanteEscudo}` : undefined}
+                                src={m.equipoVisitanteId === 1 ? "/escudo.png" : m.visitanteEscudo ? apiUrl(`escudos/${m.visitanteEscudo}`) : undefined}
                                 sx={{ width: 24, height: 24, bgcolor: "transparent" }}
                                 imgProps={{ style: { objectFit: "contain" } }}
                               />

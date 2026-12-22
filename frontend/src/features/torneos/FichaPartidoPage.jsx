@@ -29,7 +29,7 @@ import {
 } from "@mui/material";
 import { ArrowLeft, ChevronLeft, ChevronRight, History, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link as RouterLink, useParams } from "react-router-dom";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 
 const EMPTY_STATS = {
@@ -264,7 +264,7 @@ export const FichaPartidoPage = () => {
                   partido.equipoLocalId === 1
                     ? "/escudo.png"
                     : partido.localEscudo
-                    ? `/api/escudos/${partido.localEscudo}`
+                    ? apiUrl(`escudos/${partido.localEscudo}`)
                     : undefined
                 }
                 alt={partido.equipoLocalNombre}
@@ -315,7 +315,7 @@ export const FichaPartidoPage = () => {
                   partido.equipoVisitanteId === 1
                     ? "/escudo.png"
                     : partido.visitanteEscudo
-                    ? `/api/escudos/${partido.visitanteEscudo}`
+                    ? apiUrl(`escudos/${partido.visitanteEscudo}`)
                     : undefined
                 }
                 alt={partido.equipoVisitanteNombre}

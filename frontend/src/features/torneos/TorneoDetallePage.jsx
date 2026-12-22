@@ -33,7 +33,7 @@ import {
 } from "@mui/material";
 import { ArrowLeft, CheckCircle, ChevronDown, ChevronUp, ClipboardList, History, LockOpen, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { Link as RouterLink, useParams, useSearchParams } from "react-router-dom";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 import { DateTimePickerField } from "../../components/DateTimePickerField";
 import { useAuth } from "../../context/AuthContext";
 import { JugadorHistorialDialog } from "./JugadorHistorialDialog";
@@ -929,7 +929,7 @@ export const TorneoDetallePage = () => {
                                       p.equipoLocalId === 1
                                         ? "/escudo.png"
                                         : p.localEscudo
-                                          ? `/api/escudos/${p.localEscudo}`
+                                          ? apiUrl(`escudos/${p.localEscudo}`)
                                           : undefined
                                     }
                                     alt={p.equipoLocalNombre}
@@ -1075,7 +1075,7 @@ export const TorneoDetallePage = () => {
                                       p.equipoVisitanteId === 1
                                         ? "/escudo.png"
                                         : p.visitanteEscudo
-                                          ? `/api/escudos/${p.visitanteEscudo}`
+                                          ? apiUrl(`escudos/${p.visitanteEscudo}`)
                                           : undefined
                                     }
                                     alt={p.equipoVisitanteNombre}
@@ -1233,7 +1233,7 @@ export const TorneoDetallePage = () => {
                   >
                     <Stack direction="row" spacing={1.5} alignItems="center">
                       <Avatar
-                        src={r.tieneFoto ? `/api/personas/${r.personaId}/foto` : undefined}
+                        src={r.tieneFoto ? apiUrl(`personas/${r.personaId}/foto`) : undefined}
                         alt={`${r.apellido}, ${r.nombre}`}
                         sx={{
                           width: 48,

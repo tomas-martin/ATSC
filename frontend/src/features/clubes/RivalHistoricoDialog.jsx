@@ -19,7 +19,7 @@ import {
   TableRow,
   Typography,
 } from "@mui/material";
-import apiClient from "../../api/client";
+import apiClient, { apiUrl } from "../../api/client";
 
 export const RivalHistoricoDialog = ({ open, equipo, onClose }) => {
   const [data, setData] = useState(null);
@@ -45,7 +45,7 @@ export const RivalHistoricoDialog = ({ open, equipo, onClose }) => {
       <DialogTitle>
         <Stack direction="row" alignItems="center" spacing={1.5}>
           {equipo?.escudo && (
-            <Avatar src={`/api/escudos/${equipo.escudo}`} sx={{ width: 34, height: 34 }} />
+            <Avatar src={apiUrl(`escudos/${equipo.escudo}`)} sx={{ width: 34, height: 34 }} />
           )}
           <span>Historial Talleres vs. {equipo?.nombre}</span>
         </Stack>
