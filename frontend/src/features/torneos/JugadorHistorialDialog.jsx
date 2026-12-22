@@ -20,7 +20,9 @@ import {
   Typography,
 } from "@mui/material";
 import { Ban, CalendarCheck, ChevronLeft, ChevronRight, Square, Trophy } from "lucide-react";
+import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 
 const BallIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -57,6 +59,7 @@ function formatMatchFecha(fechaNro) {
 }
 
 export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
+  const { isAdmin } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [anioFiltro, setAnioFiltro] = useState("all");
@@ -562,12 +565,22 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                     }
                     return true;
                   });
+                  const canGoToFinal = isAdmin && kpiModal.key === "titulos" && Boolean(t.finalPartidoId);
                   return (
                   <Box key={t.torneoId}>
                   <Paper
                     variant="outlined"
+                    component={canGoToFinal ? RouterLink : "div"}
+                    to={canGoToFinal ? `/partidos/${t.finalPartidoId}` : undefined}
                     onClick={() => {
-                      setExpandedTorneoId((prev) => (prev === t.torneoId ? null : t.torneoId));
+                      if (canGoToFinal) {
+                        setKpiModal(null);
+                        setRivalFiltro(null);
+                        setExpandedTorneoId(null);
+                        onClose();
+                      } else {
+                        setExpandedTorneoId((prev) => (prev === t.torneoId ? null : t.torneoId));
+                      }
                     }}
                     sx={{
                       p: 1.25,
@@ -575,6 +588,8 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                       justifyContent: "space-between",
                       alignItems: "center",
                       borderRadius: 2,
+                      textDecoration: "none",
+                      color: "inherit",
                       cursor: "pointer",
                       borderColor: isExpanded ? "primary.main" : "divider",
                       "&:hover": { borderColor: "primary.main", boxShadow: 2 },
@@ -662,6 +677,16 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                         <Paper
                           key={m.id}
                           variant="outlined"
+                          component={isAdmin ? RouterLink : "div"}
+                          to={isAdmin ? `/partidos/${m.id}` : undefined}
+                          onClick={
+                            isAdmin
+                              ? () => {
+                                  setKpiModal(null);
+                                  onClose();
+                                }
+                              : undefined
+                          }
                           sx={{
                             p: 1,
                             borderRadius: 2,
@@ -669,7 +694,10 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                             alignItems: "center",
                             justifyContent: "space-between",
                             gap: 1,
+                            textDecoration: "none",
+                            color: "inherit",
                             bgcolor: matchBg,
+                            ...(isAdmin ? { "&:hover": { borderColor: "primary.main" } } : {}),
                           }}
                         >
                           <Typography variant="caption" color="text.secondary" sx={{ minWidth: 115 }}>

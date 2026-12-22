@@ -140,7 +140,7 @@ function getSancionBadges(r, torneo) {
 export const TorneoDetallePage = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
-  const { isAuthenticated, canWrite } = useAuth();
+  const { isAuthenticated, isAdmin, canWrite } = useAuth();
 
   const [torneo, setTorneo] = useState(null);
   const [partidos, setPartidos] = useState([]);
@@ -1138,7 +1138,7 @@ export const TorneoDetallePage = () => {
                                 )}
                                 {isAuthenticated && (
                                   <Stack direction="row" spacing={0.25}>
-                                    {isTalleresMatch && (
+                                    {isAdmin && isTalleresMatch && (
                                       <Tooltip title="Ficha de partido (Planilla)">
                                         <IconButton
                                           size="small"

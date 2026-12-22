@@ -36,7 +36,7 @@ export const AppRouter = () => {
         <Route
           path="/partidos/:partidoId"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute requireAdmin>
               <FichaPartidoPage />
             </ProtectedRoute>
           }

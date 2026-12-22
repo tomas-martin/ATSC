@@ -9,7 +9,7 @@ import {
   removeJugadorFicha,
   updateJugadorFicha,
 } from '../controllers/planillaController.js';
-import { requireAuth, requireWrite } from '../middlewares/auth.js';
+import { requireAdmin, requireAuth } from '../middlewares/auth.js';
 import { validateBody } from '../middlewares/validate.js';
 
 const router = express.Router();
@@ -20,20 +20,20 @@ router.get('/jugador/:personaId/historial', getJugadorHistorial);
 
 router.use(requireAuth);
 
-router.get('/partido/:partidoId', getPartidoFicha);
+router.get('/partido/:partidoId', requireAdmin, getPartidoFicha);
 router.post(
   '/partido/:partidoId/jugadores',
-  requireWrite,
+  requireAdmin,
   validateBody(planillaJugadorSchema),
   addJugadorFicha
 );
 router.put(
   '/partido/:partidoId/jugadores/:plantelId',
-  requireWrite,
+  requireAdmin,
   validateBody(planillaJugadorSchema),
   updateJugadorFicha
 );
-router.delete('/partido/:partidoId/jugadores/:plantelId', requireWrite, removeJugadorFicha);
+router.delete('/partido/:partidoId/jugadores/:plantelId', requireAdmin, removeJugadorFicha);
 
 router.get('/torneo/:torneoId/plantel', getTorneoPlantel);
 
