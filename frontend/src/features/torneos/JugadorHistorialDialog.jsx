@@ -20,7 +20,6 @@ import {
   Typography,
 } from "@mui/material";
 import { Ban, CalendarCheck, ChevronLeft, ChevronRight, Square, Trophy } from "lucide-react";
-import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 
 const BallIcon = () => (
@@ -567,17 +566,8 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                   <Box key={t.torneoId}>
                   <Paper
                     variant="outlined"
-                    component={kpiModal.key === "titulos" && t.finalPartidoId ? RouterLink : "div"}
-                    to={kpiModal.key === "titulos" && t.finalPartidoId ? `/partidos/${t.finalPartidoId}` : undefined}
                     onClick={() => {
-                      if (kpiModal.key === "titulos" && t.finalPartidoId) {
-                        setKpiModal(null);
-                        setRivalFiltro(null);
-                        setExpandedTorneoId(null);
-                        onClose();
-                      } else {
-                        setExpandedTorneoId((prev) => (prev === t.torneoId ? null : t.torneoId));
-                      }
+                      setExpandedTorneoId((prev) => (prev === t.torneoId ? null : t.torneoId));
                     }}
                     sx={{
                       p: 1.25,
@@ -585,8 +575,6 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                       justifyContent: "space-between",
                       alignItems: "center",
                       borderRadius: 2,
-                      textDecoration: "none",
-                      color: "inherit",
                       cursor: "pointer",
                       borderColor: isExpanded ? "primary.main" : "divider",
                       "&:hover": { borderColor: "primary.main", boxShadow: 2 },
@@ -674,12 +662,6 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                         <Paper
                           key={m.id}
                           variant="outlined"
-                          component={RouterLink}
-                          to={`/partidos/${m.id}`}
-                          onClick={() => {
-                            setKpiModal(null);
-                            onClose();
-                          }}
                           sx={{
                             p: 1,
                             borderRadius: 2,
@@ -687,10 +669,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                             alignItems: "center",
                             justifyContent: "space-between",
                             gap: 1,
-                            textDecoration: "none",
-                            color: "inherit",
                             bgcolor: matchBg,
-                            "&:hover": { borderColor: "primary.main" },
                           }}
                         >
                           <Typography variant="caption" color="text.secondary" sx={{ minWidth: 115 }}>

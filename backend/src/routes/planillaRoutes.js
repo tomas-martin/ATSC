@@ -14,8 +14,9 @@ import { validateBody } from '../middlewares/validate.js';
 
 const router = express.Router();
 
-// Lectura pública de historial vs rival
+// Lectura pública de historial vs rival y jugador
 router.get('/rival/:equipoId/historico', getHistoricoRival);
+router.get('/jugador/:personaId/historial', getJugadorHistorial);
 
 router.use(requireAuth);
 
@@ -35,6 +36,5 @@ router.put(
 router.delete('/partido/:partidoId/jugadores/:plantelId', requireWrite, removeJugadorFicha);
 
 router.get('/torneo/:torneoId/plantel', getTorneoPlantel);
-router.get('/jugador/:personaId/historial', getJugadorHistorial);
 
 export default router;

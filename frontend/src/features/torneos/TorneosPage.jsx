@@ -158,7 +158,7 @@ export const TorneosPage = () => {
   }, [tab, soloCopas, search, tipoFiltro, fechaFiltro, estadoFiltro, talleresEquipoFiltro, page, rowsPerPage]);
 
   useEffect(() => {
-    if (tab !== 3 || !isAuthenticated) return;
+    if (tab !== 3) return;
     apiClient
       .get("/torneos/plantel-global", {
         params: {
@@ -170,7 +170,7 @@ export const TorneosPage = () => {
       })
       .then(({ data }) => setPlantelGlobal(Array.isArray(data) ? data : []))
       .catch(() => setPlantelGlobal([]));
-  }, [tab, isAuthenticated, search, fechaFiltro, tipoFiltro, jugadorEstado]);
+  }, [tab, search, fechaFiltro, tipoFiltro, jugadorEstado]);
 
   useEffect(() => {
     apiClient.get("/catalogos/tipos-categoria").then(({ data }) => setTiposCat(data)).catch(() => { });
@@ -511,9 +511,7 @@ export const TorneosPage = () => {
           <Tab icon={<ListOrdered size={16} />} iconPosition="start" label="Torneos" />
           <Tab icon={<Trophy size={16} />} iconPosition="start" label={`Campeones (${ranking.length})`} />
           <Tab icon={<Calendar size={16} />} iconPosition="start" label={`Agenda Talleres (${agenda.length})`} />
-          {isAuthenticated && (
-            <Tab icon={<Users size={16} />} iconPosition="start" label="Planteles" />
-          )}
+          <Tab icon={<Users size={16} />} iconPosition="start" label="Planteles" />
         </Tabs>
       </Paper>
 
@@ -1199,7 +1197,7 @@ export const TorneosPage = () => {
         </Stack>
       )}
 
-      {tab === 3 && isAuthenticated && (() => {
+      {tab === 3 && (() => {
         const handlePlSort = (col) => {
           if (plSortBy === col) {
             setPlSortDir((d) => (d === "asc" ? "desc" : "asc"));
