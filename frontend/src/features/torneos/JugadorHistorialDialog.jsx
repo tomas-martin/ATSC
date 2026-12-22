@@ -471,70 +471,115 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
         <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, overflow: "hidden" }}>
           {kpiRivales.length > 0 && (
             <Paper variant="outlined" sx={{ p: 1, borderRadius: 2.5, flexShrink: 0 }}>
-              <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="space-between">
-                <IconButton
-                  size="small"
-                  disabled={safePage === 0}
-                  onClick={() => setRivalPage((p) => Math.max(0, p - 1))}
+              {isMobile ? (
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ overflowX: "auto", pb: 0.5, WebkitOverflowScrolling: "touch" }}
                 >
-                  <ChevronLeft size={18} />
-                </IconButton>
-                <Box
-                  sx={{
-                    flex: 1,
-                    display: "grid",
-                    gridTemplateColumns: "repeat(5, 1fr)",
-                    gap: 1,
-                  }}
-                >
-                  {visibleRivales.map((r) => {
+                  {kpiRivales.map((r) => {
                     const isSel = rivalFiltro === r.key;
                     return (
-                    <Stack
-                      key={r.key}
-                      direction="row"
-                      spacing={0.5}
-                      alignItems="center"
-                      justifyContent="center"
-                      onClick={() => setRivalFiltro((prev) => (prev === r.key ? null : r.key))}
-                      sx={{
-                        px: 0.75,
-                        py: 0.6,
-                        borderRadius: 2,
-                        border: "1px solid",
-                        borderColor: isSel ? "primary.main" : "divider",
-                        bgcolor: isSel ? "rgba(30, 86, 153, 0.16)" : "action.hover",
-                        cursor: "pointer",
-                        "&:hover": { borderColor: "primary.main" },
-                      }}
-                    >
-                      <Avatar
-                        variant="square"
-                        src={r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
-                        alt={r.nombre || ""}
-                        sx={{ width: 44, height: 44, bgcolor: "transparent" }}
-                        imgProps={{ style: { objectFit: "contain" } }}
+                      <Stack
+                        key={r.key}
+                        direction="row"
+                        spacing={0.5}
+                        alignItems="center"
+                        justifyContent="center"
+                        onClick={() => setRivalFiltro((prev) => (prev === r.key ? null : r.key))}
+                        sx={{
+                          px: 1,
+                          py: 0.5,
+                          borderRadius: 2,
+                          border: "1px solid",
+                          borderColor: isSel ? "primary.main" : "divider",
+                          bgcolor: isSel ? "rgba(30, 86, 153, 0.16)" : "action.hover",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
                       >
-                        {r.nombre?.[0]}
-                      </Avatar>
-                      <Typography variant="caption" fontWeight={800}>
-                        ({r.count})
-                      </Typography>
-                    </Stack>
+                        <Avatar
+                          variant="square"
+                          src={r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
+                          alt={r.nombre || ""}
+                          sx={{ width: 32, height: 32, bgcolor: "transparent" }}
+                          imgProps={{ style: { objectFit: "contain" } }}
+                        >
+                          {r.nombre?.[0]}
+                        </Avatar>
+                        <Typography variant="caption" fontWeight={800}>
+                          ({r.count})
+                        </Typography>
+                      </Stack>
                     );
                   })}
-                </Box>
-                <IconButton
-                  size="small"
-                  disabled={safePage >= totalPages - 1}
-                  onClick={() => setRivalPage((p) => Math.min(totalPages - 1, p + 1))}
-                >
-                  <ChevronRight size={18} />
-                </IconButton>
-              </Stack>
+                </Stack>
+              ) : (
+                <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="space-between">
+                  <IconButton
+                    size="small"
+                    disabled={safePage === 0}
+                    onClick={() => setRivalPage((p) => Math.max(0, p - 1))}
+                  >
+                    <ChevronLeft size={18} />
+                  </IconButton>
+                  <Box
+                    sx={{
+                      flex: 1,
+                      display: "grid",
+                      gridTemplateColumns: "repeat(5, 1fr)",
+                      gap: 1,
+                    }}
+                  >
+                    {visibleRivales.map((r) => {
+                      const isSel = rivalFiltro === r.key;
+                      return (
+                      <Stack
+                        key={r.key}
+                        direction="row"
+                        spacing={0.5}
+                        alignItems="center"
+                        justifyContent="center"
+                        onClick={() => setRivalFiltro((prev) => (prev === r.key ? null : r.key))}
+                        sx={{
+                          px: 0.75,
+                          py: 0.6,
+                          borderRadius: 2,
+                          border: "1px solid",
+                          borderColor: isSel ? "primary.main" : "divider",
+                          bgcolor: isSel ? "rgba(30, 86, 153, 0.16)" : "action.hover",
+                          cursor: "pointer",
+                          "&:hover": { borderColor: "primary.main" },
+                        }}
+                      >
+                        <Avatar
+                          variant="square"
+                          src={r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
+                          alt={r.nombre || ""}
+                          sx={{ width: 44, height: 44, bgcolor: "transparent" }}
+                          imgProps={{ style: { objectFit: "contain" } }}
+                        >
+                          {r.nombre?.[0]}
+                        </Avatar>
+                        <Typography variant="caption" fontWeight={800}>
+                          ({r.count})
+                        </Typography>
+                      </Stack>
+                      );
+                    })}
+                  </Box>
+                  <IconButton
+                    size="small"
+                    disabled={safePage >= totalPages - 1}
+                    onClick={() => setRivalPage((p) => Math.min(totalPages - 1, p + 1))}
+                  >
+                    <ChevronRight size={18} />
+                  </IconButton>
+                </Stack>
+              )}
             </Paper>
           )}
-          <Box sx={{ overflowY: "auto", pr: 0.5, height: 340 }}>
+          <Box sx={{ overflowY: "auto", overflowX: "hidden", pr: 0.5, height: { xs: "50vh", sm: 340 } }}>
           {kpiModal && (() => {
             const rivalCountByTorneo = new Map();
             if (rivalFiltro) {
@@ -683,7 +728,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                     )}
                   </Paper>
                   {isExpanded && torneoMatches.length > 0 && (
-                    <Stack spacing={0.75} sx={{ mt: 0.75, pl: 1.5 }}>
+                    <Stack spacing={0.75} sx={{ mt: 0.75, pl: { xs: 0.5, sm: 1.5 } }}>
                       {torneoMatches.map((m) => {
                         const talleresLocal = m.equipoLocalId === 1 || m.equipoLocalId === 2;
                         const gf = talleresLocal ? m.golesLocal : m.golesVisitante;
@@ -694,6 +739,16 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                             : gf === gc
                             ? "rgba(148, 163, 184, 0.22)"
                             : "rgba(211, 47, 47, 0.22)";
+                        const statChip =
+                          kpiModal.key !== "titulos" && kpiModal.key !== "pj" ? (
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              color="primary"
+                              label={`${kpiModal.key === "suspendido" ? 1 : m[kpiModal.key]}`}
+                              sx={{ height: 22, fontWeight: 800, minWidth: 32 }}
+                            />
+                          ) : null;
                         return (
                         <Paper
                           key={m.id}
@@ -712,19 +767,23 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                             p: 1,
                             borderRadius: 2,
                             display: "flex",
-                            alignItems: "center",
+                            flexDirection: { xs: "column", sm: "row" },
+                            alignItems: { xs: "stretch", sm: "center" },
                             justifyContent: "space-between",
-                            gap: 1,
+                            gap: { xs: 0.75, sm: 1 },
                             textDecoration: "none",
                             color: "inherit",
                             bgcolor: matchBg,
                             ...(isAdmin ? { "&:hover": { borderColor: "primary.main" } } : {}),
                           }}
                         >
-                          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 115 }}>
-                            {formatMatchFecha(m.fechaNro)} · {String(m.fecha || "").slice(0, 10)}
-                          </Typography>
-                          <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" flex={1}>
+                          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ minWidth: { sm: 115 } }}>
+                            <Typography variant="caption" color="text.secondary">
+                              {formatMatchFecha(m.fechaNro)} · {String(m.fecha || "").slice(0, 10)}
+                            </Typography>
+                            <Box sx={{ display: { xs: "inline-flex", sm: "none" } }}>{statChip}</Box>
+                          </Stack>
+                          <Stack direction="row" spacing={0.75} alignItems="center" justifyContent="center" flex={1} minWidth={0}>
                             <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end" flex={1} minWidth={0}>
                               <Typography variant="caption" fontWeight={m.equipoLocalId === 1 || m.equipoLocalId === 2 ? 800 : 600} noWrap>
                                 {m.equipoLocalNombre}
@@ -732,18 +791,18 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                               <Avatar
                                 variant="square"
                                 src={m.equipoLocalId === 1 ? "/escudo.png" : m.localEscudo ? apiUrl(`escudos/${m.localEscudo}`) : undefined}
-                                sx={{ width: 24, height: 24, bgcolor: "transparent" }}
+                                sx={{ width: 22, height: 22, bgcolor: "transparent", flexShrink: 0 }}
                                 imgProps={{ style: { objectFit: "contain" } }}
                               />
                             </Stack>
-                            <Typography variant="subtitle2" fontWeight={900} sx={{ px: 0.5 }}>
+                            <Typography variant="subtitle2" fontWeight={900} sx={{ px: 0.25, flexShrink: 0 }}>
                               {m.golesLocal} - {m.golesVisitante}
                             </Typography>
                             <Stack direction="row" spacing={0.5} alignItems="center" flex={1} minWidth={0}>
                               <Avatar
                                 variant="square"
                                 src={m.equipoVisitanteId === 1 ? "/escudo.png" : m.visitanteEscudo ? apiUrl(`escudos/${m.visitanteEscudo}`) : undefined}
-                                sx={{ width: 24, height: 24, bgcolor: "transparent" }}
+                                sx={{ width: 22, height: 22, bgcolor: "transparent", flexShrink: 0 }}
                                 imgProps={{ style: { objectFit: "contain" } }}
                               />
                               <Typography variant="caption" fontWeight={m.equipoVisitanteId === 1 || m.equipoVisitanteId === 2 ? 800 : 600} noWrap>
@@ -751,15 +810,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                               </Typography>
                             </Stack>
                           </Stack>
-                          {kpiModal.key !== "titulos" && kpiModal.key !== "pj" && (
-                            <Chip
-                              size="small"
-                              variant="outlined"
-                              color="primary"
-                              label={`${kpiModal.key === "suspendido" ? 1 : m[kpiModal.key]}`}
-                              sx={{ height: 22, fontWeight: 800, minWidth: 32 }}
-                            />
-                          )}
+                          <Box sx={{ display: { xs: "none", sm: "inline-flex" } }}>{statChip}</Box>
                         </Paper>
                         );
                       })}
