@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+*.log
+uploads/
+.DS_Store
+
+# Database dumps with sensitive data
+ATSC_Base_Estructura_Dato.sql
+

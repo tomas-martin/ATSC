@@ -1,0 +1,757 @@
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  FormControl,
+  Grid,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Paper,
+  Select,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import { Ban, CalendarCheck, ChevronLeft, ChevronRight, Square, Trophy } from "lucide-react";
+import { Link as RouterLink } from "react-router-dom";
+import apiClient from "../../api/client";
+
+const BallIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <polygon points="12 7 16 10 14.5 15 9.5 15 8 10" />
+    <line x1="12" y1="2" x2="12" y2="7" />
+    <line x1="21.5" y1="9" x2="16" y2="10" />
+    <line x1="18" y1="20" x2="14.5" y2="15" />
+    <line x1="6" y1="20" x2="9.5" y2="15" />
+    <line x1="2.5" y1="9" x2="8" y2="10" />
+  </svg>
+);
+
+const WhistleIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 14a5 5 0 1 0 9.9-1H21v-3h-8.1A5 5 0 0 0 3 14Z" />
+    <circle cx="8" cy="14" r="1.5" fill="currentColor" />
+    <path d="M11 7V5" />
+  </svg>
+);
+
+const PLAYOFF_LABELS = {
+  22: "3° Puesto",
+  21: "Final",
+  20: "Semis",
+  19: "Cuartos",
+  18: "Octavos",
+  17: "16vos",
+};
+
+function formatMatchFecha(fechaNro) {
+  const n = Number(fechaNro);
+  return PLAYOFF_LABELS[n] || String(n).padStart(2, "0");
+}
+
+export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [anioFiltro, setAnioFiltro] = useState("all");
+  const [catFiltro, setCatFiltro] = useState("all");
+  const [torneoSearch, setTorneoSearch] = useState("");
+  const [kpiModal, setKpiModal] = useState(null);
+  const [rivalPage, setRivalPage] = useState(0);
+  const [rivalFiltro, setRivalFiltro] = useState(null);
+  const [expandedTorneoId, setExpandedTorneoId] = useState(null);
+
+  useEffect(() => {
+    if (!open || !personaId) return;
+    setError("");
+    setAnioFiltro("all");
+    setCatFiltro("all");
+    setTorneoSearch("");
+    setKpiModal(null);
+    setRivalFiltro(null);
+    setExpandedTorneoId(null);
+    apiClient
+      .get(`/planilla/jugador/${personaId}/historial`)
+      .then(({ data: res }) => setData(res))
+      .catch((err) => setError(err.response?.data?.error || "Error cargando historial"));
+  }, [open, personaId]);
+
+  const list = data?.porTorneo || [];
+  const anios = Array.from(new Set(list.map((t) => String(t.torneoFecha || "")).filter(Boolean))).sort((a, b) =>
+    b.localeCompare(a)
+  );
+  const categorias = Array.from(new Set(list.map((t) => String(t.categoria || "")).filter(Boolean))).sort((a, b) =>
+    a.localeCompare(b, "es")
+  );
+
+  const q = torneoSearch.trim().toLowerCase();
+  const filtered = list.filter((t) => {
+    if (anioFiltro !== "all" && String(t.torneoFecha) !== anioFiltro) return false;
+    if (catFiltro !== "all" && String(t.categoria) !== catFiltro) return false;
+    if (q && !String(t.torneoNombre || "").toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const filteredIds = new Set(filtered.map((t) => t.torneoId));
+  const rivalMap = new Map();
+  for (const r of data?.porRival || []) {
+    if (!filteredIds.has(r.torneoId) || !r.rivalNombre) continue;
+    const key = r.rivalId || r.rivalNombre;
+    if (!rivalMap.has(key)) {
+      rivalMap.set(key, {
+        key,
+        id: r.rivalId,
+        nombre: r.rivalNombre,
+        escudo: r.rivalEscudo,
+        pj: 0,
+        gol: 0,
+        amarilla: 0,
+        azul: 0,
+        falta: 0,
+        suspendido: 0,
+      });
+    }
+    const entry = rivalMap.get(key);
+    entry.pj += Number(r.pj || 0);
+    entry.gol += Number(r.gol || 0);
+    entry.amarilla += Number(r.amarilla || 0);
+    entry.azul += Number(r.azul || 0);
+    entry.falta += Number(r.falta || 0);
+    entry.suspendido += Number(r.suspendido || 0);
+  }
+  const rivales = Array.from(rivalMap.values());
+
+  const totales = filtered.reduce(
+    (acc, t) => ({
+      campeonatos: acc.campeonatos + (Number(t.esCampeon) ? 1 : 0),
+      pj: acc.pj + Number(t.pj || 0),
+      gol: acc.gol + Number(t.gol || 0),
+      amarilla: acc.amarilla + Number(t.amarilla || 0),
+      azul: acc.azul + Number(t.azul || 0),
+      falta: acc.falta + Number(t.falta || 0),
+      suspendido: acc.suspendido + Number(t.suspendido || 0),
+    }),
+    { campeonatos: 0, pj: 0, gol: 0, amarilla: 0, azul: 0, falta: 0, suspendido: 0 }
+  );
+
+  const initials = data
+    ? `${(data.persona.apellido || "")[0] || ""}${(data.persona.nombre || "")[0] || ""}`.toUpperCase()
+    : "";
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <Box
+        sx={{
+          px: 3,
+          py: 2,
+          background: "linear-gradient(135deg, #1E5699 0%, #163e70 60%, #D92736 100%)",
+          color: "#fff",
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+        }}
+      >
+        <Avatar
+          src={personaId ? `/api/personas/${personaId}/foto` : undefined}
+          sx={{ width: 52, height: 52, bgcolor: "rgba(255,255,255,0.2)", fontWeight: 800 }}
+        >
+          {initials}
+        </Avatar>
+        <Box minWidth={0} flex={1}>
+          <Typography variant="h6" fontWeight={800} noWrap>
+            {data ? `${data.persona.apellido}, ${data.persona.nombre}` : "Historial del Jugador"}
+          </Typography>
+          <Typography variant="caption" sx={{ opacity: 0.9 }}>
+            {filtered.length} {filtered.length === 1 ? "torneo" : "torneos"} registrados
+          </Typography>
+        </Box>
+      </Box>
+
+      <DialogContent dividers>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+        {data && (
+          <Stack spacing={2.5}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "repeat(3, 1fr)", sm: "repeat(7, 1fr)" },
+                gap: 1.25,
+              }}
+            >
+              {[
+                ["titulos", "Títulos", totales.campeonatos, "warning.main", false, <Trophy size={14} key="i" />],
+                ["pj", "PJ", totales.pj, "primary.main", false, <CalendarCheck size={14} key="i" />],
+                ["gol", "Goles", totales.gol, "success.main", true, <BallIcon key="i" />],
+                ["amarilla", "Amarillas", totales.amarilla, "warning.main", true, <Square size={13} fill="#F59E0B" color="#F59E0B" key="i" />],
+                ["azul", "Azules", totales.azul, "primary.main", true, <Square size={13} fill="#3B82F6" color="#3B82F6" key="i" />],
+                ["falta", "Faltas", totales.falta, "text.primary", true, <WhistleIcon key="i" />],
+                ["suspendido", "Susp.", totales.suspendido, "error.main", true, <Ban size={14} key="i" />],
+              ].map(([key, lbl, val, color, showAvg, icon]) => (
+                <Paper
+                  key={lbl}
+                  variant="outlined"
+                  onClick={() => {
+                    setRivalPage(0);
+                    setRivalFiltro(null);
+                    setExpandedTorneoId(null);
+                    setKpiModal({ key, lbl, val, icon });
+                  }}
+                  sx={{
+                    p: 1.25,
+                    minHeight: 96,
+                    textAlign: "center",
+                    borderRadius: 2.5,
+                    bgcolor: "action.hover",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    cursor: "pointer",
+                    transition: "border-color 0.15s, transform 0.15s",
+                    "&:hover": { borderColor: "primary.main", transform: "translateY(-2px)" },
+                  }}
+                >
+                  <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center" sx={{ color }}>
+                    {icon}
+                    <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                      {lbl}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="h5" fontWeight={900} color={color} sx={{ my: 0.5 }}>
+                    {val}
+                  </Typography>
+                  <Box sx={{ minHeight: 16 }}>
+                    {showAvg && totales.pj > 0 && (
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem", fontWeight: 600 }}>
+                        {(val / totales.pj).toFixed(2)} / PJ
+                      </Typography>
+                    )}
+                  </Box>
+                </Paper>
+              ))}
+            </Box>
+
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
+              <TextField
+                size="small"
+                placeholder="Buscar torneo..."
+                value={torneoSearch}
+                onChange={(e) => setTorneoSearch(e.target.value)}
+                sx={{ flex: 2 }}
+              />
+              <FormControl size="small" sx={{ flex: 1, minWidth: 110 }}>
+                <InputLabel>Año</InputLabel>
+                <Select label="Año" value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)}>
+                  <MenuItem value="all">Todos</MenuItem>
+                  {anios.map((a) => (
+                    <MenuItem key={a} value={a}>{a}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl size="small" sx={{ flex: 1, minWidth: 140 }}>
+                <InputLabel>Categoría</InputLabel>
+                <Select label="Categoría" value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)}>
+                  <MenuItem value="all">Todas</MenuItem>
+                  {categorias.map((c) => (
+                    <MenuItem key={c} value={c}>{c}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Stack>
+
+            <Box sx={{ height: 420, overflowY: "auto", pr: 0.5 }}>
+              {(() => {
+                const byYear = new Map();
+                for (const t of filtered) {
+                  const y = String(t.torneoFecha || "Sin año");
+                  if (!byYear.has(y)) byYear.set(y, []);
+                  byYear.get(y).push(t);
+                }
+                const years = Array.from(byYear.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+
+                if (years.length === 0) {
+                  return (
+                    <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+                      <Typography color="text.secondary">Sin registros</Typography>
+                    </Paper>
+                  );
+                }
+
+                return (
+                  <Stack spacing={2.5}>
+                    {years.map(([year, items]) => (
+                      <Box key={year}>
+                        <Stack direction="row" spacing={1} alignItems="center" mb={1}>
+                          <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "primary.main" }} />
+                          <Typography variant="subtitle2" fontWeight={800}>
+                            {year}
+                          </Typography>
+                          <Chip
+                            label={items.length}
+                            size="small"
+                            sx={{ height: 20, fontWeight: 700, bgcolor: "action.hover" }}
+                          />
+                        </Stack>
+                        <Grid container spacing={1.25}>
+                          {items.map((t) => (
+                            <Grid size={{ xs: 12, sm: 6 }} key={t.torneoId}>
+                              <Paper
+                                variant="outlined"
+                                onClick={() =>
+                                  setTorneoSearch((prev) =>
+                                    prev.toLowerCase() === String(t.torneoNombre || "").toLowerCase()
+                                      ? ""
+                                      : t.torneoNombre || ""
+                                  )
+                                }
+                                sx={{
+                                  p: 1.5,
+                                  height: "100%",
+                                  borderRadius: 2.5,
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  justifyContent: "space-between",
+                                  gap: 1,
+                                  cursor: "pointer",
+                                  "&:hover": { borderColor: "primary.main", boxShadow: 2 },
+                                }}
+                              >
+                                <Box>
+                                  <Typography variant="subtitle2" fontWeight={800} noWrap>
+                                    {t.torneoNombre}
+                                  </Typography>
+                                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                                    {t.categoria}
+                                  </Typography>
+                                </Box>
+                                <Box
+                                  sx={{
+                                    display: "grid",
+                                    gridTemplateColumns: "repeat(6, 1fr)",
+                                    gap: 0.5,
+                                    textAlign: "center",
+                                    p: 0.75,
+                                    borderRadius: 1.75,
+                                    bgcolor: "action.hover",
+                                  }}
+                                >
+                                  {[
+                                    ["PJ", t.pj],
+                                    ["GOL", t.gol],
+                                    ["AM", t.amarilla],
+                                    ["AZ", t.azul],
+                                    ["FAL", t.falta],
+                                    ["SUSP", t.suspendido],
+                                  ].map(([lbl, val]) => (
+                                    <Box key={lbl}>
+                                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.62rem", fontWeight: 700, display: "block" }}>
+                                        {lbl}
+                                      </Typography>
+                                      <Typography
+                                        variant="body2"
+                                        fontWeight={800}
+                                        color={
+                                          lbl === "GOL" && Number(val) > 0
+                                            ? "success.main"
+                                            : lbl === "AM" && Number(val) > 0
+                                              ? "warning.main"
+                                              : lbl === "AZ" && Number(val) > 0
+                                                ? "primary.main"
+                                                : lbl === "SUSP" && Number(val) > 0
+                                                  ? "error.main"
+                                                  : "text.primary"
+                                        }
+                                      >
+                                        {val}
+                                      </Typography>
+                                    </Box>
+                                  ))}
+                                </Box>
+                              </Paper>
+                            </Grid>
+                          ))}
+                        </Grid>
+                      </Box>
+                    ))}
+                  </Stack>
+                );
+              })()}
+            </Box>
+          </Stack>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cerrar</Button>
+      </DialogActions>
+
+      <Dialog open={Boolean(kpiModal)} onClose={() => setKpiModal(null)} maxWidth="sm" fullWidth>
+        {(() => {
+          let kpiRivales = [];
+          if (kpiModal?.key === "titulos") {
+            const finalMap = new Map();
+            for (const t of filtered) {
+              if (Number(t.esCampeon) !== 1 || !t.finalPartidoId) continue;
+              const isLocalTalleres = t.finalLocalId === 1 || t.finalLocalId === 2;
+              const rId = isLocalTalleres ? t.finalVisitanteId : t.finalLocalId;
+              const rEscudo = isLocalTalleres ? t.finalVisitanteEscudo : t.finalLocalEscudo;
+              if (!rId) continue;
+              if (!finalMap.has(rId)) finalMap.set(rId, { key: rId, escudo: rEscudo, count: 0 });
+              finalMap.get(rId).count += 1;
+            }
+            kpiRivales = Array.from(finalMap.values()).sort((a, b) => b.count - a.count);
+          } else if (kpiModal) {
+            kpiRivales = rivales
+              .filter((r) => Number(r[kpiModal.key] || 0) > 0)
+              .map((r) => ({ key: r.key, nombre: r.nombre, escudo: r.escudo, count: Number(r[kpiModal.key] || 0) }))
+              .sort((a, b) => b.count - a.count);
+          }
+          const pageSize = 5;
+          const totalPages = Math.max(1, Math.ceil(kpiRivales.length / pageSize));
+          const safePage = Math.min(rivalPage, totalPages - 1);
+          const visibleRivales = kpiRivales.slice(safePage * pageSize, safePage * pageSize + pageSize);
+
+          const selectedRivalObj = rivalFiltro ? kpiRivales.find((r) => r.key === rivalFiltro) : null;
+          const headerTotal = selectedRivalObj ? selectedRivalObj.count : kpiModal?.val;
+
+          return (
+            <>
+        <Box
+          sx={{
+            px: 3,
+            py: 2,
+            background: "linear-gradient(135deg, #1E5699 0%, #163e70 60%, #D92736 100%)",
+            color: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <Box>
+            <Typography variant="subtitle1" fontWeight={800}>
+              {kpiModal?.lbl}
+            </Typography>
+            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+              Total acumulado: {headerTotal} · Rivales ({kpiRivales.length})
+            </Typography>
+          </Box>
+          <Box sx={{ opacity: 0.9, display: "flex", transform: "scale(1.4)" }}>
+            {kpiModal?.icon}
+          </Box>
+        </Box>
+        <DialogContent dividers sx={{ display: "flex", flexDirection: "column", gap: 1.5, overflow: "hidden" }}>
+          {kpiRivales.length > 0 && (
+            <Paper variant="outlined" sx={{ p: 1, borderRadius: 2.5, flexShrink: 0 }}>
+              <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="space-between">
+                <IconButton
+                  size="small"
+                  disabled={safePage === 0}
+                  onClick={() => setRivalPage((p) => Math.max(0, p - 1))}
+                >
+                  <ChevronLeft size={18} />
+                </IconButton>
+                <Box
+                  sx={{
+                    flex: 1,
+                    display: "grid",
+                    gridTemplateColumns: "repeat(5, 1fr)",
+                    gap: 1,
+                  }}
+                >
+                  {visibleRivales.map((r) => {
+                    const isSel = rivalFiltro === r.key;
+                    return (
+                    <Stack
+                      key={r.key}
+                      direction="row"
+                      spacing={0.5}
+                      alignItems="center"
+                      justifyContent="center"
+                      onClick={() => setRivalFiltro((prev) => (prev === r.key ? null : r.key))}
+                      sx={{
+                        px: 0.75,
+                        py: 0.6,
+                        borderRadius: 2,
+                        border: "1px solid",
+                        borderColor: isSel ? "primary.main" : "divider",
+                        bgcolor: isSel ? "rgba(30, 86, 153, 0.16)" : "action.hover",
+                        cursor: "pointer",
+                        "&:hover": { borderColor: "primary.main" },
+                      }}
+                    >
+                      <Avatar
+                        variant="square"
+                        src={r.escudo ? `/api/escudos/${r.escudo}` : undefined}
+                        alt={r.nombre || ""}
+                        sx={{ width: 44, height: 44, bgcolor: "transparent" }}
+                        imgProps={{ style: { objectFit: "contain" } }}
+                      >
+                        {r.nombre?.[0]}
+                      </Avatar>
+                      <Typography variant="caption" fontWeight={800}>
+                        ({r.count})
+                      </Typography>
+                    </Stack>
+                    );
+                  })}
+                </Box>
+                <IconButton
+                  size="small"
+                  disabled={safePage >= totalPages - 1}
+                  onClick={() => setRivalPage((p) => Math.min(totalPages - 1, p + 1))}
+                >
+                  <ChevronRight size={18} />
+                </IconButton>
+              </Stack>
+            </Paper>
+          )}
+          <Box sx={{ overflowY: "auto", pr: 0.5, height: 340 }}>
+          {kpiModal && (() => {
+            const rivalCountByTorneo = new Map();
+            if (rivalFiltro) {
+              for (const pr of data?.porRival || []) {
+                if ((pr.rivalId || pr.rivalNombre) === rivalFiltro) {
+                  rivalCountByTorneo.set(
+                    pr.torneoId,
+                    (rivalCountByTorneo.get(pr.torneoId) || 0) + Number(pr[kpiModal.key] || 0)
+                  );
+                }
+              }
+            }
+            const rows =
+              kpiModal.key === "titulos"
+                ? filtered.filter((t) => Number(t.esCampeon) === 1 && (!rivalFiltro || (t.finalLocalId === rivalFiltro || t.finalVisitanteId === rivalFiltro)))
+                : filtered
+                  .filter((t) => {
+                    if (rivalFiltro) return (rivalCountByTorneo.get(t.torneoId) || 0) > 0;
+                    return Number(t[kpiModal.key] || 0) > 0;
+                  })
+                  .map((t) => ({
+                    ...t,
+                    displayVal: rivalFiltro ? rivalCountByTorneo.get(t.torneoId) || 0 : t[kpiModal.key],
+                  }))
+                  .sort((a, b) => {
+                    const yDiff = String(b.torneoFecha || "").localeCompare(String(a.torneoFecha || ""));
+                    if (yDiff !== 0) return yDiff;
+                    return Number(b.torneoId || 0) - Number(a.torneoId || 0);
+                  });
+
+            if (rows.length === 0) {
+              return (
+                <Typography variant="body2" color="text.secondary" textAlign="center" py={2}>
+                  Sin registros para {kpiModal.lbl.toLowerCase()} con los filtros actuales.
+                </Typography>
+              );
+            }
+
+            return (
+              <Stack spacing={1}>
+                {rows.map((t) => {
+                  const isExpanded = expandedTorneoId === t.torneoId;
+                  const torneoMatches = (data?.partidos || []).filter((m) => {
+                    if (m.torneoId !== t.torneoId) return false;
+                    if (rivalFiltro && m.equipoLocalId !== rivalFiltro && m.equipoVisitanteId !== rivalFiltro) return false;
+                    if (kpiModal.key !== "titulos" && kpiModal.key !== "pj") {
+                      if (kpiModal.key === "suspendido") return m.suspendido > 0 && m.suspendido < 3;
+                      return Number(m[kpiModal.key] || 0) > 0;
+                    }
+                    return true;
+                  });
+                  return (
+                  <Box key={t.torneoId}>
+                  <Paper
+                    variant="outlined"
+                    component={kpiModal.key === "titulos" && t.finalPartidoId ? RouterLink : "div"}
+                    to={kpiModal.key === "titulos" && t.finalPartidoId ? `/partidos/${t.finalPartidoId}` : undefined}
+                    onClick={() => {
+                      if (kpiModal.key === "titulos" && t.finalPartidoId) {
+                        setKpiModal(null);
+                        setRivalFiltro(null);
+                        setExpandedTorneoId(null);
+                        onClose();
+                      } else {
+                        setExpandedTorneoId((prev) => (prev === t.torneoId ? null : t.torneoId));
+                      }
+                    }}
+                    sx={{
+                      p: 1.25,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      borderRadius: 2,
+                      textDecoration: "none",
+                      color: "inherit",
+                      cursor: "pointer",
+                      borderColor: isExpanded ? "primary.main" : "divider",
+                      "&:hover": { borderColor: "primary.main", boxShadow: 2 },
+                    }}
+                  >
+                    <Box minWidth={0} pr={1}>
+                      <Stack direction="row" spacing={0.75} alignItems="center">
+                        <Typography variant="subtitle2" fontWeight={700} noWrap>
+                          {t.torneoNombre} ({t.torneoFecha})
+                        </Typography>
+                        {Number(t.esCampeon) === 1 && (
+                          <Trophy size={15} color="#F59E0B" style={{ flexShrink: 0 }} />
+                        )}
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary" display="block">
+                        {t.categoria}
+                        {torneoMatches.length > 0 && (() => {
+                          let tg = 0, te = 0, tp = 0;
+                          for (const m of torneoMatches) {
+                            const tl = m.equipoLocalId === 1 || m.equipoLocalId === 2;
+                            const gf = tl ? m.golesLocal : m.golesVisitante;
+                            const gc = tl ? m.golesVisitante : m.golesLocal;
+                            if (gf > gc) tg++;
+                            else if (gf === gc) te++;
+                            else tp++;
+                          }
+                          return ` · ${tg}G · ${te}E · ${tp}P`;
+                        })()}
+                      </Typography>
+                    </Box>
+                    {kpiModal.key === "titulos" ? (
+                      t.finalPartidoId ? (
+                        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
+                          <Avatar
+                            variant="square"
+                            src={
+                              t.finalLocalId === 1
+                                ? "/escudo.png"
+                                : t.finalLocalEscudo
+                                  ? `/api/escudos/${t.finalLocalEscudo}`
+                                  : undefined
+                            }
+                            sx={{ width: 28, height: 28, bgcolor: "transparent" }}
+                            imgProps={{ style: { objectFit: "contain" } }}
+                          />
+                          <Typography variant="subtitle2" fontWeight={900}>
+                            {t.finalGolesLocal} - {t.finalGolesVisitante}
+                          </Typography>
+                          <Avatar
+                            variant="square"
+                            src={
+                              t.finalVisitanteId === 1
+                                ? "/escudo.png"
+                                : t.finalVisitanteEscudo
+                                  ? `/api/escudos/${t.finalVisitanteEscudo}`
+                                  : undefined
+                            }
+                            sx={{ width: 28, height: 28, bgcolor: "transparent" }}
+                            imgProps={{ style: { objectFit: "contain" } }}
+                          />
+                        </Stack>
+                      ) : null
+                    ) : (
+                      <Chip
+                        size="small"
+                        color="primary"
+                        label={`${t.displayVal ?? t[kpiModal.key]} ${kpiModal.lbl}`}
+                        sx={{ fontWeight: 800 }}
+                      />
+                    )}
+                  </Paper>
+                  {isExpanded && torneoMatches.length > 0 && (
+                    <Stack spacing={0.75} sx={{ mt: 0.75, pl: 1.5 }}>
+                      {torneoMatches.map((m) => {
+                        const talleresLocal = m.equipoLocalId === 1 || m.equipoLocalId === 2;
+                        const gf = talleresLocal ? m.golesLocal : m.golesVisitante;
+                        const gc = talleresLocal ? m.golesVisitante : m.golesLocal;
+                        const matchBg =
+                          gf > gc
+                            ? "rgba(46, 125, 50, 0.22)"
+                            : gf === gc
+                            ? "rgba(148, 163, 184, 0.22)"
+                            : "rgba(211, 47, 47, 0.22)";
+                        return (
+                        <Paper
+                          key={m.id}
+                          variant="outlined"
+                          component={RouterLink}
+                          to={`/partidos/${m.id}`}
+                          onClick={() => {
+                            setKpiModal(null);
+                            onClose();
+                          }}
+                          sx={{
+                            p: 1,
+                            borderRadius: 2,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 1,
+                            textDecoration: "none",
+                            color: "inherit",
+                            bgcolor: matchBg,
+                            "&:hover": { borderColor: "primary.main" },
+                          }}
+                        >
+                          <Typography variant="caption" color="text.secondary" sx={{ minWidth: 115 }}>
+                            {formatMatchFecha(m.fechaNro)} · {String(m.fecha || "").slice(0, 10)}
+                          </Typography>
+                          <Stack direction="row" spacing={1} alignItems="center" justifyContent="center" flex={1}>
+                            <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="flex-end" flex={1} minWidth={0}>
+                              <Typography variant="caption" fontWeight={m.equipoLocalId === 1 || m.equipoLocalId === 2 ? 800 : 600} noWrap>
+                                {m.equipoLocalNombre}
+                              </Typography>
+                              <Avatar
+                                variant="square"
+                                src={m.equipoLocalId === 1 ? "/escudo.png" : m.localEscudo ? `/api/escudos/${m.localEscudo}` : undefined}
+                                sx={{ width: 24, height: 24, bgcolor: "transparent" }}
+                                imgProps={{ style: { objectFit: "contain" } }}
+                              />
+                            </Stack>
+                            <Typography variant="subtitle2" fontWeight={900} sx={{ px: 0.5 }}>
+                              {m.golesLocal} - {m.golesVisitante}
+                            </Typography>
+                            <Stack direction="row" spacing={0.5} alignItems="center" flex={1} minWidth={0}>
+                              <Avatar
+                                variant="square"
+                                src={m.equipoVisitanteId === 1 ? "/escudo.png" : m.visitanteEscudo ? `/api/escudos/${m.visitanteEscudo}` : undefined}
+                                sx={{ width: 24, height: 24, bgcolor: "transparent" }}
+                                imgProps={{ style: { objectFit: "contain" } }}
+                              />
+                              <Typography variant="caption" fontWeight={m.equipoVisitanteId === 1 || m.equipoVisitanteId === 2 ? 800 : 600} noWrap>
+                                {m.equipoVisitanteNombre}
+                              </Typography>
+                            </Stack>
+                          </Stack>
+                          {kpiModal.key !== "titulos" && kpiModal.key !== "pj" && (
+                            <Chip
+                              size="small"
+                              variant="outlined"
+                              color="primary"
+                              label={`${kpiModal.key === "suspendido" ? 1 : m[kpiModal.key]}`}
+                              sx={{ height: 22, fontWeight: 800, minWidth: 32 }}
+                            />
+                          )}
+                        </Paper>
+                        );
+                      })}
+                    </Stack>
+                  )}
+                  </Box>
+                  );
+                })}
+              </Stack>
+            );
+          })()}
+          </Box>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setKpiModal(null)}>Cerrar</Button>
+        </DialogActions>
+            </>
+          );
+        })()}
+      </Dialog>
+    </Dialog>
+  );
+};
