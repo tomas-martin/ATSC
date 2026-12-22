@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Chip,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
@@ -18,8 +19,10 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
-import { Ban, CalendarCheck, ChevronLeft, ChevronRight, Square, Trophy } from "lucide-react";
+import { Ban, CalendarCheck, ChevronLeft, ChevronRight, SlidersHorizontal, Square, Trophy } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
@@ -60,6 +63,9 @@ function formatMatchFecha(fechaNro) {
 
 export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
   const { isAdmin } = useAuth();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [anioFiltro, setAnioFiltro] = useState("all");
@@ -240,35 +246,50 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
               ))}
             </Box>
 
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
-              <TextField
-                size="small"
-                placeholder="Buscar torneo..."
-                value={torneoSearch}
-                onChange={(e) => setTorneoSearch(e.target.value)}
-                sx={{ flex: 2 }}
-              />
-              <FormControl size="small" sx={{ flex: 1, minWidth: 110 }}>
-                <InputLabel>Año</InputLabel>
-                <Select label="Año" value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)}>
-                  <MenuItem value="all">Todos</MenuItem>
-                  {anios.map((a) => (
-                    <MenuItem key={a} value={a}>{a}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-              <FormControl size="small" sx={{ flex: 1, minWidth: 140 }}>
-                <InputLabel>Categoría</InputLabel>
-                <Select label="Categoría" value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)}>
-                  <MenuItem value="all">Todas</MenuItem>
-                  {categorias.map((c) => (
-                    <MenuItem key={c} value={c}>{c}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Stack>
+            {isMobile && (
+              <Box>
+                <Button
+                  size="small"
+                  variant={filtersOpen ? "contained" : "outlined"}
+                  startIcon={<SlidersHorizontal size={16} />}
+                  onClick={() => setFiltersOpen((v) => !v)}
+                >
+                  {filtersOpen ? "Ocultar filtros" : "Filtros"}
+                </Button>
+              </Box>
+            )}
 
-            <Box sx={{ height: 420, overflowY: "auto", pr: 0.5 }}>
+            <Collapse in={!isMobile || filtersOpen}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25}>
+                <TextField
+                  size="small"
+                  placeholder="Buscar torneo..."
+                  value={torneoSearch}
+                  onChange={(e) => setTorneoSearch(e.target.value)}
+                  sx={{ flex: 2 }}
+                />
+                <FormControl size="small" sx={{ flex: 1, minWidth: 110 }}>
+                  <InputLabel>Año</InputLabel>
+                  <Select label="Año" value={anioFiltro} onChange={(e) => setAnioFiltro(e.target.value)}>
+                    <MenuItem value="all">Todos</MenuItem>
+                    {anios.map((a) => (
+                      <MenuItem key={a} value={a}>{a}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ flex: 1, minWidth: 140 }}>
+                  <InputLabel>Categoría</InputLabel>
+                  <Select label="Categoría" value={catFiltro} onChange={(e) => setCatFiltro(e.target.value)}>
+                    <MenuItem value="all">Todas</MenuItem>
+                    {categorias.map((c) => (
+                      <MenuItem key={c} value={c}>{c}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Stack>
+            </Collapse>
+
+            <Box sx={{ height: { xs: "45vh", sm: 420 }, overflowY: "auto", pr: 0.5 }}>
               {(() => {
                 const byYear = new Map();
                 for (const t of filtered) {
