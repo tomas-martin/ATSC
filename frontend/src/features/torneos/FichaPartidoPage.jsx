@@ -336,10 +336,10 @@ export const FichaPartidoPage = () => {
 
       {canWrite && (
         <Paper variant="outlined" sx={{ p: 2 }}>
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems="center">
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ xs: "stretch", sm: "center" }}>
             <Autocomplete
               size="small"
-              sx={{ minWidth: 280, flexGrow: 1 }}
+              sx={{ width: { xs: "100%", sm: "auto" }, minWidth: { sm: 280 }, flexGrow: 1 }}
               options={personaOptions}
               value={selectedPersona}
               onChange={(_, val) => setSelectedPersona(val)}
@@ -352,7 +352,7 @@ export const FichaPartidoPage = () => {
               label="Nº Camiseta"
               type="number"
               size="small"
-              sx={{ width: 120 }}
+              sx={{ width: { xs: "100%", sm: 120 } }}
               value={nroCamiseta}
               onChange={(e) => setNroCamiseta(e.target.value)}
             />
@@ -361,6 +361,7 @@ export const FichaPartidoPage = () => {
               startIcon={<Plus size={16} />}
               onClick={handleAddJugador}
               disabled={!selectedPersona}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
             >
               Agregar
             </Button>

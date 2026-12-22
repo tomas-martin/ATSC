@@ -231,7 +231,8 @@ export const AppLayout = () => {
               flexGrow: 1,
               display: "flex",
               flexDirection: "column",
-              pt: 2.5,
+              px: { xs: 1.5, sm: 3 },
+              pt: { xs: 2, sm: 2.5 },
               pb: { xs: 7, sm: 6.5 },
             }}
           >
@@ -297,7 +298,10 @@ export const AppLayout = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              ORGULLO AZULGRANA DESDE 1933 · FUTSAL ATSC
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                ORGULLO AZULGRANA DESDE 1933 ·{" "}
+              </Box>
+              FUTSAL ATSC
             </Typography>
           </Stack>
         </Container>

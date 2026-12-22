@@ -157,7 +157,13 @@ export const ImportarPage = () => {
       {msg && <Alert severity="success">{msg}</Alert>}
 
       <Paper variant="outlined" sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+        >
           <Tab label="Exportar y Agenda" />
           <Tab label="Importar Personas (CSV)" />
           <Tab label="Importar Partidos (CSV)" />

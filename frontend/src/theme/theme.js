@@ -45,9 +45,51 @@ export function createClubTheme(mode = "dark") {
       },
       MuiCssBaseline: {
         styleOverrides: {
+          "html, body": {
+            overflowX: "hidden",
+          },
           body: {
             scrollbarColor: isDark ? "#182d49 #0a1524" : "#c2d0e2 #f3f6fb",
             scrollbarWidth: "thin",
+          },
+        },
+      },
+      MuiTableContainer: {
+        styleOverrides: {
+          root: {
+            maxWidth: "100%",
+            overflowX: "auto",
+            WebkitOverflowScrolling: "touch",
+          },
+        },
+      },
+      MuiTablePagination: {
+        styleOverrides: {
+          toolbar: {
+            flexWrap: "wrap",
+            justifyContent: "flex-end",
+            rowGap: 4,
+            paddingLeft: 8,
+            paddingRight: 8,
+          },
+        },
+      },
+      MuiDialog: {
+        styleOverrides: {
+          paper: {
+            "@media (max-width:600px)": {
+              margin: 12,
+              width: "calc(100% - 24px)",
+              maxWidth: "calc(100% - 24px)",
+            },
+          },
+        },
+      },
+      MuiDialogActions: {
+        styleOverrides: {
+          root: {
+            flexWrap: "wrap",
+            gap: 8,
           },
         },
       },

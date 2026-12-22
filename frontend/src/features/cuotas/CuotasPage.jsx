@@ -140,7 +140,13 @@ export const CuotasPage = () => {
       {error && <Alert severity="error">{error}</Alert>}
 
       <Paper variant="outlined" sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+        >
           <Tab label="Resumen Anual / Mensual" />
           <Tab label="Cuotas por Persona" />
         </Tabs>

@@ -100,7 +100,8 @@ export const Header = ({ sidebarOpen, onToggleSidebar, onOpenMobileMenu }) => {
                 textDecoration: "none",
                 color: "inherit",
                 userSelect: "none",
-                mr: 2,
+                mr: { xs: 0.5, sm: 2 },
+                minWidth: 0,
               }}
             >
               <ClubLogo size="sm" />
@@ -156,12 +157,24 @@ export const Header = ({ sidebarOpen, onToggleSidebar, onOpenMobileMenu }) => {
                 color="inherit"
                 onClick={(e) => setUserAnchor(e.currentTarget)}
                 endIcon={<ChevronDown size={16} />}
-                sx={{ gap: 1 }}
+                sx={{ gap: { xs: 0.5, sm: 1 }, minWidth: 0 }}
               >
-                <Typography variant="body2" fontWeight={600}>
+                <Typography
+                  variant="body2"
+                  fontWeight={600}
+                  noWrap
+                  sx={{ maxWidth: { xs: 95, sm: "none" } }}
+                >
                   {user.nombre}
                 </Typography>
-                {roleMeta && <Chip label={roleMeta.label} color={roleMeta.color} size="small" />}
+                {roleMeta && (
+                  <Chip
+                    label={roleMeta.label}
+                    color={roleMeta.color}
+                    size="small"
+                    sx={{ display: { xs: "none", sm: "inline-flex" } }}
+                  />
+                )}
               </Button>
             )}
           </Toolbar>

@@ -144,6 +144,7 @@ export const UsersTab = () => {
             placeholder="Buscar usuario o detalle..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            sx={{ flexGrow: { xs: 1, sm: 0 } }}
           />
           <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
             Buscar

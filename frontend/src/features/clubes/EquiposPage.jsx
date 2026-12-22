@@ -116,6 +116,7 @@ export const EquiposPage = () => {
             placeholder="Buscar equipo..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            sx={{ flexGrow: { xs: 1, sm: 0 } }}
           />
           <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
             Buscar

@@ -472,7 +472,7 @@ export const TorneoDetallePage = () => {
       </Breadcrumbs>
 
       <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1}>
-        <Stack direction="row" alignItems="center" spacing={1.5}>
+        <Stack direction="row" alignItems="center" spacing={1.5} flexWrap="wrap" useFlexGap>
           <Button component={RouterLink} to="/torneos" startIcon={<ArrowLeft size={16} />} variant="outlined" size="small">
             Torneos
           </Button>
@@ -489,7 +489,7 @@ export const TorneoDetallePage = () => {
           </Box>
         </Stack>
         {torneo && (
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {torneo.campeonNombre && <Chip label={`Campeón: ${torneo.campeonNombre}`} color="warning" />}
             {torneo.campeon1Nombre && <Chip label={`Campeón Z1: ${torneo.campeon1Nombre}`} color="warning" variant="outlined" />}
             {torneo.campeon2Nombre && <Chip label={`Campeón Z2: ${torneo.campeon2Nombre}`} color="warning" variant="outlined" />}
@@ -504,7 +504,13 @@ export const TorneoDetallePage = () => {
       {error && <Alert severity="error">{error}</Alert>}
 
       <Paper variant="outlined" sx={{ px: 2 }}>
-        <Tabs value={effectiveTab} onChange={(_, v) => setTab(v)}>
+        <Tabs
+          value={effectiveTab}
+          onChange={(_, v) => setTab(v)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+        >
           {!isEncuentro && <Tab label="Tabla de Posiciones" value={0} />}
           <Tab label={isEncuentro ? "Encuentros (Horario y Sede)" : "Fixture / Partidos"} value={1} />
           {isAuthenticated && <Tab label="Plantel y Sanciones" value={2} />}

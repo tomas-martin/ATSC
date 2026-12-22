@@ -226,7 +226,14 @@ export const PersonaDialog = ({ open, personaId, tiposPersona, canWrite, onClose
             </Alert>
           )}
 
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
+          <Tabs
+            value={tab}
+            onChange={(_, v) => setTab(v)}
+            variant="scrollable"
+            scrollButtons="auto"
+            allowScrollButtonsMobile
+            sx={{ mb: 2 }}
+          >
             <Tab label="Datos Personales" />
             <Tab label="Roles" />
             <Tab label="Habilitación Anual" disabled={!personaId} />

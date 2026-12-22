@@ -110,7 +110,13 @@ export const CtaCtePage = () => {
       {error && <Alert severity="error">{error}</Alert>}
 
       <Paper variant="outlined" sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+        <Tabs
+          value={tab}
+          onChange={(_, v) => setTab(v)}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+        >
           <Tab label="Estado de Cuenta" />
           <Tab label="Comprobantes" />
         </Tabs>
