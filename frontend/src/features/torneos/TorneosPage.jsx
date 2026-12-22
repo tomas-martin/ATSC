@@ -8,6 +8,7 @@ import {
   Card,
   CardActionArea,
   Chip,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
@@ -34,7 +35,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { BarChart3, Calendar, FileDown, ListOrdered, Pencil, Plus, Search, Trash2, Trophy, Users } from "lucide-react";
+import { BarChart3, Calendar, FileDown, ListOrdered, Pencil, Plus, Search, SlidersHorizontal, Trash2, Trophy, Users } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
@@ -103,6 +104,9 @@ export const TorneosPage = () => {
   const [plantelGlobal, setPlantelGlobal] = useState([]);
   const [histPersonaId, setHistPersonaId] = useState(null);
   const [plSortBy, setPlSortBy] = useState("pj");
+  const [filtersOpen, setFiltersOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 900 : true
+  );
   const [plSortDir, setPlSortDir] = useState("desc");
   const [jugadorSearch, setJugadorSearch] = useState("");
   const [jugadorEstado, setJugadorEstado] = useState("0");
@@ -500,13 +504,16 @@ export const TorneosPage = () => {
 
       {error && <Alert severity="error">{error}</Alert>}
 
-      <Paper variant="outlined" sx={{ px: 2 }}>
+      <Paper variant="outlined" sx={{ px: { xs: 0.5, sm: 2 } }}>
         <Tabs
           value={tab}
           onChange={(_, v) => {
             setTab(v);
             setPage(0);
           }}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
         >
           <Tab icon={<ListOrdered size={16} />} iconPosition="start" label="Torneos" />
           <Tab icon={<Trophy size={16} />} iconPosition="start" label={`Campeones (${ranking.length})`} />
@@ -515,103 +522,116 @@ export const TorneosPage = () => {
         </Tabs>
       </Paper>
 
-      <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} justifyContent="space-between" alignItems={{ md: "center" }}>
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={1}
-          sx={{ flex: 1, width: "100%" }}
-          component="form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(0);
-            loadTorneos();
-          }}
-        >
-          {tab !== 2 && (
-            <TextField
-              size="small"
-              placeholder="Nombre de torneo..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(0);
-              }}
-              sx={{ flex: 1, minWidth: 160 }}
-            />
-          )}
-          {tab !== 2 && (
-            <TextField
-              size="small"
-              placeholder="Año"
-              sx={{ width: { xs: "100%", sm: 90 } }}
-              value={fechaFiltro}
-              onChange={(e) => {
-                setFechaFiltro(e.target.value);
-                setPage(0);
-              }}
-            />
-          )}
-          <FormControl size="small" sx={{ flex: 1, minWidth: 150 }}>
-            <InputLabel>Categoría</InputLabel>
-            <Select
-              label="Categoría"
-              value={tipoFiltro}
-              onChange={(e) => {
-                setTipoFiltro(e.target.value);
-                setPage(0);
-              }}
-            >
-              <MenuItem value="all">Todas</MenuItem>
-              {categoriasVisibles.map((tc) => (
-                <MenuItem key={tc.id} value={String(tc.id)}>
-                  {tc.nombre}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          {tab === 0 && (
-            <FormControl size="small" sx={{ flex: 1, minWidth: 130 }}>
-              <InputLabel>Estado</InputLabel>
-              <Select
-                label="Estado"
-                value={estadoFiltro}
-                onChange={(e) => {
-                  setEstadoFiltro(e.target.value);
-                  setPage(0);
-                }}
-              >
-                <MenuItem value="2">Todos</MenuItem>
-                <MenuItem value="0">En curso</MenuItem>
-                <MenuItem value="1">Finalizado</MenuItem>
-              </Select>
-            </FormControl>
-          )}
-          {tab === 2 && (
-            <FormControl size="small" sx={{ flex: 1, minWidth: 160 }}>
-              <InputLabel>Equipo Talleres</InputLabel>
-              <Select
-                label="Equipo Talleres"
-                value={talleresEquipoFiltro}
-                onChange={(e) => setTalleresEquipoFiltro(e.target.value)}
-              >
-                <MenuItem value="all">Todos (A y B)</MenuItem>
-                <MenuItem value="1">Talleres A</MenuItem>
-                <MenuItem value="2">Talleres B</MenuItem>
-              </Select>
-            </FormControl>
-          )}
-          {tab !== 2 && (
-            <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
-              Buscar
+      <Stack spacing={1.5}>
+        <Stack direction="row" spacing={1} justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
+          <Button
+            size="small"
+            variant={filtersOpen ? "contained" : "outlined"}
+            startIcon={<SlidersHorizontal size={16} />}
+            onClick={() => setFiltersOpen((v) => !v)}
+          >
+            {filtersOpen ? "Ocultar filtros" : "Filtros"}
+          </Button>
+
+          {isAdmin && tab === 0 && (
+            <Button variant="contained" size="small" startIcon={<Plus size={16} />} onClick={openNew}>
+              Nuevo torneo
             </Button>
           )}
         </Stack>
 
-        {isAdmin && tab === 0 && (
-          <Button variant="contained" startIcon={<Plus size={16} />} onClick={openNew}>
-            Nuevo torneo
-          </Button>
-        )}
+        <Collapse in={filtersOpen}>
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1}
+            sx={{ width: "100%" }}
+            component="form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(0);
+              loadTorneos();
+            }}
+          >
+            {tab !== 2 && (
+              <TextField
+                size="small"
+                placeholder="Nombre de torneo..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(0);
+                }}
+                sx={{ flex: 1, minWidth: 160 }}
+              />
+            )}
+            {tab !== 2 && (
+              <TextField
+                size="small"
+                placeholder="Año"
+                sx={{ width: { xs: "100%", sm: 90 } }}
+                value={fechaFiltro}
+                onChange={(e) => {
+                  setFechaFiltro(e.target.value);
+                  setPage(0);
+                }}
+              />
+            )}
+            <FormControl size="small" sx={{ flex: 1, minWidth: 150 }}>
+              <InputLabel>Categoría</InputLabel>
+              <Select
+                label="Categoría"
+                value={tipoFiltro}
+                onChange={(e) => {
+                  setTipoFiltro(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <MenuItem value="all">Todas</MenuItem>
+                {categoriasVisibles.map((tc) => (
+                  <MenuItem key={tc.id} value={String(tc.id)}>
+                    {tc.nombre}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            {tab === 0 && (
+              <FormControl size="small" sx={{ flex: 1, minWidth: 130 }}>
+                <InputLabel>Estado</InputLabel>
+                <Select
+                  label="Estado"
+                  value={estadoFiltro}
+                  onChange={(e) => {
+                    setEstadoFiltro(e.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <MenuItem value="2">Todos</MenuItem>
+                  <MenuItem value="0">En curso</MenuItem>
+                  <MenuItem value="1">Finalizado</MenuItem>
+                </Select>
+              </FormControl>
+            )}
+            {tab === 2 && (
+              <FormControl size="small" sx={{ flex: 1, minWidth: 160 }}>
+                <InputLabel>Equipo Talleres</InputLabel>
+                <Select
+                  label="Equipo Talleres"
+                  value={talleresEquipoFiltro}
+                  onChange={(e) => setTalleresEquipoFiltro(e.target.value)}
+                >
+                  <MenuItem value="all">Todos (A y B)</MenuItem>
+                  <MenuItem value="1">Talleres A</MenuItem>
+                  <MenuItem value="2">Talleres B</MenuItem>
+                </Select>
+              </FormControl>
+            )}
+            {tab !== 2 && (
+              <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
+                Buscar
+              </Button>
+            )}
+          </Stack>
+        </Collapse>
       </Stack>
 
       {tab === 0 && (() => {
@@ -1280,7 +1300,7 @@ export const TorneosPage = () => {
                 />
               </Stack>
             </Stack>
-            <Box sx={{ maxHeight: "calc(100vh - 420px)", overflowY: "auto", pr: 0.5 }}>
+            <Box>
               <Grid container spacing={1.5}>
                 {sortedPlantel.map((p) => {
                   const initials = `${(p.apellido || "")[0] || ""}${(p.nombre || "")[0] || ""}`.toUpperCase();
