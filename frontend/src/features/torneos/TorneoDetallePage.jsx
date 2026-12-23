@@ -1342,18 +1342,19 @@ export const TorneoDetallePage = () => {
           <DialogTitle>{editingPartidoId ? "Editar partido" : "Nuevo partido"}</DialogTitle>
           <DialogContent>
             <Grid container spacing={2} mt={0.5}>
-              <Grid size={{ xs: 4 }}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <TextField
                   label="Fecha Nro"
                   type="number"
                   value={partidoForm.fechaNro}
                   onChange={(e) => setPartidoForm({ ...partidoForm, fechaNro: Number(e.target.value) })}
+                  helperText={formatFechaLabel(partidoForm.fechaNro, torneo?.cantFecha, torneo?.fase, false)}
                   required
                   fullWidth
                   size="small"
                 />
               </Grid>
-              <Grid size={{ xs: 8 }}>
+              <Grid size={{ xs: 12, sm: 8 }}>
                 <TextField
                   label="Día y Hora (YYYY-MM-DD HH:mm)"
                   value={partidoForm.fecha}
@@ -1363,7 +1364,32 @@ export const TorneoDetallePage = () => {
                   size="small"
                 />
               </Grid>
-              <Grid size={{ xs: 8 }}>
+              <Grid size={{ xs: 12 }}>
+                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    PlayOff:
+                  </Typography>
+                  {[
+                    [17, "16vos (17)"],
+                    [18, "Octavos (18)"],
+                    [19, "Cuartos (19)"],
+                    [20, "Semis (20)"],
+                    [21, "Final (21)"],
+                    [22, "3° y 4° Puesto (22)"],
+                  ].map(([nro, label]) => (
+                    <Chip
+                      key={nro}
+                      size="small"
+                      label={label}
+                      color={Number(partidoForm.fechaNro) === nro ? "primary" : "default"}
+                      variant={Number(partidoForm.fechaNro) === nro ? "filled" : "outlined"}
+                      onClick={() => setPartidoForm({ ...partidoForm, fechaNro: nro })}
+                      sx={{ fontWeight: 600 }}
+                    />
+                  ))}
+                </Stack>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 8 }}>
                 <FormControl fullWidth size="small" required>
                   <InputLabel>Equipo Local</InputLabel>
                   <Select
