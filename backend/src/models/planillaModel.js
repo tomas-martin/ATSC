@@ -307,6 +307,8 @@ class PlanillaModel {
       `SELECT p.PartidoId AS id, p.TorneoId AS torneoId,
               DATE_FORMAT(p.PartidoFecha, '%Y-%m-%d %H:%i') AS fecha,
               p.PartidoFechaNro AS fechaNro,
+              t.TorneoCantFecha AS cantFecha,
+              t.TorneoFase AS fase,
               p.EquipoIdLocal AS equipoLocalId, TRIM(el.EquipoNombre) AS equipoLocalNombre,
               (SELECT ce1.ClubEscudo FROM clubequipo ce1 WHERE ce1.EquipoId = p.EquipoIdLocal AND LENGTH(TRIM(ce1.ClubEscudo)) > 0 LIMIT 1) AS localEscudo,
               p.PartidoLocal AS golesLocal,
@@ -317,6 +319,7 @@ class PlanillaModel {
               pp.PlantelFalta AS falta, pp.PlantelSuspendido AS suspendido
        FROM partidoplantel pp
        INNER JOIN partido p ON p.PartidoId = pp.PartidoId
+       INNER JOIN torneo t ON t.TorneoId = p.TorneoId
        LEFT JOIN equipo el ON el.EquipoId = p.EquipoIdLocal
        LEFT JOIN equipo ev ON ev.EquipoId = p.EquipoIdVisitante
        WHERE pp.PersonaId = ?

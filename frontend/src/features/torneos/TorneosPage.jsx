@@ -39,6 +39,7 @@ import { BarChart3, Calendar, FileDown, ListOrdered, Pencil, Plus, Search, Slide
 import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import { formatFechaLabel } from "../../utils/playoffLabels";
 import { JugadorHistorialDialog } from "./JugadorHistorialDialog";
 
 const EMPTY_FORM = {
@@ -57,20 +58,10 @@ const EMPTY_FORM = {
   equipoCant: 0,
 };
 
-const AGENDA_PLAYOFF = {
-  22: "PlayOff - 3° Puesto",
-  21: "PlayOff - Final",
-  20: "PlayOff - Semifinales",
-  19: "PlayOff - Cuartos",
-  18: "PlayOff - Octavos",
-  17: "PlayOff - 16vos",
-};
-
-function formatAgendaFecha(fechaNro) {
+function formatAgendaFecha(fechaNro, cantFecha, fase) {
   const n = Number(fechaNro);
   if (!n) return "-";
-  if (AGENDA_PLAYOFF[n]) return AGENDA_PLAYOFF[n];
-  return `Fecha ${String(n).padStart(2, "0")}`;
+  return formatFechaLabel(n, cantFecha, fase, false);
 }
 
 const FILTERS_STORAGE_KEY = "atsc_torneos_filters";
@@ -234,7 +225,7 @@ export const TorneosPage = () => {
               <tr>
                 <td class="hora">${m.timePart}</td>
                 <td class="cat">${m.tipoCategoriaNombre || m.categoria || "-"}</td>
-                <td class="fecha">${formatAgendaFecha(m.fechaNro).toUpperCase()}</td>
+                <td class="fecha">${formatAgendaFecha(m.fechaNro, m.cantFecha, m.fase).toUpperCase()}</td>
                 <td class="partido">
                   <span class="${localBold ? "talleres" : ""}">${local}</span>
                   <span class="vs">vs</span>
@@ -1277,7 +1268,7 @@ export const TorneosPage = () => {
                   return (
                     <TableRow key={m.id || i} hover>
                       <TableCell>{m.tipoCategoriaNombre || m.categoria || "-"}</TableCell>
-                      <TableCell>{formatAgendaFecha(m.fechaNro)}</TableCell>
+                      <TableCell>{formatAgendaFecha(m.fechaNro, m.cantFecha, m.fase)}</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>{m.fecha || m.fechaHora || "-"}</TableCell>
                       <TableCell align="right" sx={{ fontWeight: m.equipoLocalId === 1 || m.equipoLocalId === 2 ? 800 : 500 }}>
                         {m.equipoLocalNombre || m.local || "-"}

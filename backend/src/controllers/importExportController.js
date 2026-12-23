@@ -17,6 +17,8 @@ export async function getAgenda(req, res, next) {
     const [partidos] = await pool.query(
       `SELECT p.PartidoId AS id, DATE_FORMAT(p.PartidoFecha, '%Y-%m-%d %H:%i') AS fecha,
               p.PartidoFechaNro AS fechaNro,
+              t.TorneoCantFecha AS cantFecha,
+              t.TorneoFase AS fase,
               t.TipoCategoriaId AS tipoCategoriaId,
               TRIM(tc.TipoCategoriaNombre) AS categoria,
               p.EquipoIdLocal AS equipoLocalId,

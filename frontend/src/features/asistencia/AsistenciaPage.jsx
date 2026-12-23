@@ -312,19 +312,19 @@ export const AsistenciaPage = () => {
 
       {tab === 1 && (
         <Stack spacing={2}>
-          <Stack direction="row" spacing={1.5} flexWrap="wrap">
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} flexWrap="wrap" useFlexGap>
             <TextField
               label="Año"
               type="number"
               size="small"
-              sx={{ width: 100 }}
+              sx={{ width: { xs: "100%", sm: 100 } }}
               value={repAnio}
               onChange={(e) => {
                 setRepAnio(Number(e.target.value));
                 setRPage(0);
               }}
             />
-            <FormControl size="small" sx={{ minWidth: 180 }}>
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 180 } }}>
               <InputLabel>Categoría</InputLabel>
               <Select
                 label="Categoría"

@@ -173,7 +173,7 @@ export const ImportarPage = () => {
       {tab === 0 && (
         <Stack spacing={2.5}>
           <Paper variant="outlined" sx={{ p: 2 }}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems="center">
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ xs: "stretch", sm: "center" }}>
               <Button
                 variant="outlined"
                 startIcon={<Download size={16} />}
@@ -181,7 +181,7 @@ export const ImportarPage = () => {
               >
                 Exportar Personas (CSV)
               </Button>
-              <FormControl size="small" sx={{ minWidth: 220 }}>
+              <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 220 } }}>
                 <InputLabel>Categoría para planilla</InputLabel>
                 <Select
                   label="Categoría para planilla"
@@ -317,7 +317,7 @@ export const ImportarPage = () => {
       {tab === 2 && (
         <Stack spacing={2}>
           <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
-            <FormControl size="small" sx={{ minWidth: 240 }}>
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 240 } }}>
               <InputLabel>Torneo destino</InputLabel>
               <Select
                 label="Torneo destino"

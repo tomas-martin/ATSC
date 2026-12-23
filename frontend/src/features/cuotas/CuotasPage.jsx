@@ -163,7 +163,7 @@ export const CuotasPage = () => {
               value={anio}
               onChange={(e) => setAnio(Number(e.target.value))}
             />
-            <FormControl size="small" sx={{ minWidth: 210 }}>
+            <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 210 } }}>
               <InputLabel>Criterio</InputLabel>
               <Select label="Criterio" value={tipo} onChange={(e) => setTipo(Number(e.target.value))}>
                 <MenuItem value={0}>Por fecha de cobro</MenuItem>
@@ -247,17 +247,17 @@ export const CuotasPage = () => {
                 spacing={1.5}
                 component="form"
                 onSubmit={handleAddPago}
-                alignItems="center"
+                alignItems={{ xs: "stretch", sm: "center" }}
               >
                 <TextField
                   label="Año"
                   type="number"
                   size="small"
-                  sx={{ width: 95 }}
+                  sx={{ width: { xs: "100%", sm: 95 } }}
                   value={pagoForm.anio}
                   onChange={(e) => setPagoForm({ ...pagoForm, anio: Number(e.target.value) })}
                 />
-                <FormControl size="small" sx={{ minWidth: 130 }}>
+                <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 130 } }}>
                   <InputLabel>Mes</InputLabel>
                   <Select
                     label="Mes"
@@ -283,7 +283,7 @@ export const CuotasPage = () => {
                   label="Monto"
                   type="number"
                   size="small"
-                  sx={{ width: 120 }}
+                  sx={{ width: { xs: "100%", sm: 120 } }}
                   value={pagoForm.monto}
                   onChange={(e) => setPagoForm({ ...pagoForm, monto: Number(e.target.value) })}
                 />

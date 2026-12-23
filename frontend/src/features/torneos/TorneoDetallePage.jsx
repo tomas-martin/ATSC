@@ -36,6 +36,7 @@ import { Link as RouterLink, useParams, useSearchParams } from "react-router-dom
 import apiClient, { apiUrl } from "../../api/client";
 import { DateTimePickerField } from "../../components/DateTimePickerField";
 import { useAuth } from "../../context/AuthContext";
+import { formatFechaLabel, isPlayoffMatch } from "../../utils/playoffLabels";
 import { JugadorHistorialDialog } from "./JugadorHistorialDialog";
 
 const EMPTY_PARTIDO = {
@@ -47,34 +48,6 @@ const EMPTY_PARTIDO = {
   golesVisitante: 0,
   video: "",
 };
-
-const FIXED_PLAYOFF_SHORT = {
-  22: "3° Puesto",
-  21: "Final",
-  20: "Semis",
-  19: "Cuartos",
-  18: "Octavos",
-  17: "16vos",
-};
-
-const FIXED_PLAYOFF_FULL = {
-  22: "3.º y 4.º Puesto",
-  21: "Final",
-  20: "Semifinales",
-  19: "Cuartos de Final",
-  18: "Octavos de Final",
-  17: "16vos de Final",
-};
-
-function formatFechaLabel(fechaNro, cantFecha, fase, short = false) {
-  const n = Number(fechaNro);
-  const cf = Number(cantFecha || 0);
-  if (n >= 17 && n <= 22 && (cf === 0 || n > cf)) {
-    return (short ? FIXED_PLAYOFF_SHORT : FIXED_PLAYOFF_FULL)[n];
-  }
-  const padded = String(n).padStart(2, "0");
-  return short ? padded : `Fecha ${padded}`;
-}
 
 function getSancionBadges(r, torneo) {
   const badges = [];
@@ -412,7 +385,7 @@ export const TorneoDetallePage = () => {
         const h2h = partidos.filter(
           (p) =>
             p.cerrado === 1 &&
-            (!torneo?.cantFecha || Number(p.fechaNro) <= Number(torneo.cantFecha)) &&
+            !isPlayoffMatch(p.fechaNro, torneo?.cantFecha, torneo?.fase) &&
             ((p.equipoLocalId === a.equipoId && p.equipoVisitanteId === b.equipoId) ||
               (p.equipoLocalId === b.equipoId && p.equipoVisitanteId === a.equipoId))
         );
@@ -875,7 +848,7 @@ export const TorneoDetallePage = () => {
                       {list.map((p) => {
                         const editable = canWrite && p.cerrado !== 1;
                         const isPlayoffTie =
-                          (p.fechaNro >= 17 || (torneo?.cantFecha > 0 && p.fechaNro > torneo.cantFecha)) &&
+                          isPlayoffMatch(p.fechaNro, torneo?.cantFecha, torneo?.fase) &&
                           p.golesLocal === p.golesVisitante;
                         const hasPenalties = p.penalesLocal > 0 || p.penalesVisitante > 0;
                         const canShowPenales = isPlayoffTie || hasPenalties;

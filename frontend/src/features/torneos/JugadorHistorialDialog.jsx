@@ -26,6 +26,7 @@ import { Ban, CalendarCheck, ChevronLeft, ChevronRight, SlidersHorizontal, Squar
 import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import { formatFechaLabel } from "../../utils/playoffLabels";
 
 const BallIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -46,20 +47,6 @@ const WhistleIcon = () => (
     <path d="M11 7V5" />
   </svg>
 );
-
-const PLAYOFF_LABELS = {
-  22: "3° Puesto",
-  21: "Final",
-  20: "Semis",
-  19: "Cuartos",
-  18: "Octavos",
-  17: "16vos",
-};
-
-function formatMatchFecha(fechaNro) {
-  const n = Number(fechaNro);
-  return PLAYOFF_LABELS[n] || String(n).padStart(2, "0");
-}
 
 export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
   const { isAdmin } = useAuth();
@@ -779,7 +766,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                         >
                           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ minWidth: { sm: 115 } }}>
                             <Typography variant="caption" color="text.secondary">
-                              {formatMatchFecha(m.fechaNro)} · {String(m.fecha || "").slice(0, 10)}
+                              {formatFechaLabel(m.fechaNro, m.cantFecha, m.fase, true)} · {String(m.fecha || "").slice(0, 10)}
                             </Typography>
                             <Box sx={{ display: { xs: "inline-flex", sm: "none" } }}>{statChip}</Box>
                           </Stack>

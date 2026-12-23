@@ -422,7 +422,7 @@ export const CategoriasPage = () => {
           <Stack spacing={2}>
             {canWrite && (
               <Paper variant="outlined" sx={{ p: 2 }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ xs: "stretch", sm: "center" }} flexWrap="wrap" useFlexGap>
                   <TextField
                     size="small"
                     placeholder="Filtrar candidato..."
@@ -432,7 +432,7 @@ export const CategoriasPage = () => {
                   <Button size="small" variant="outlined" onClick={searchCandidatos}>
                     Filtrar
                   </Button>
-                  <FormControl size="small" sx={{ minWidth: 200 }}>
+                  <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 200 } }}>
                     <InputLabel>Jugador</InputLabel>
                     <Select
                       label="Jugador"
