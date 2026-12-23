@@ -860,12 +860,16 @@ export const TorneoDetallePage = () => {
                           p.equipoVisitanteId === 1 ||
                           p.equipoVisitanteId === 2;
 
-                        const isSemiOrFinal = Number(fNro) >= 20 && Number(fNro) <= 22;
+                        const isPlayoffRound = isPlayoffMatch(fNro, torneo?.cantFecha, torneo?.fase);
                         const cardCols =
-                          isSemiOrFinal || soloTalleres
+                          isPlayoffRound || soloTalleres
                             ? list.length === 1
                               ? { xs: 12 }
-                              : { xs: 12, md: 6 }
+                              : list.length === 2
+                                ? { xs: 12, md: 6 }
+                                : list.length === 3
+                                  ? { xs: 12, md: 4 }
+                                  : { xs: 12, sm: 6, md: 4, lg: 3 }
                             : { xs: 12, sm: 6, md: 4, lg: 3 };
 
                         return (

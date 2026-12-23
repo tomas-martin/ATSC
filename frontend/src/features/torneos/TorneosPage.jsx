@@ -691,8 +691,14 @@ export const TorneosPage = () => {
       </Stack>
 
       {tab === 0 && (() => {
+        const filteredItems = items.filter((t) => {
+          if (soloCopas === "copa") return t.copa === 1;
+          if (soloCopas === "nacional") return t.tipo === 1 && t.copa !== 1;
+          if (soloCopas === "local") return t.copa !== 1 && t.tipo !== 1;
+          return true;
+        });
         const byYear = new Map();
-        for (const t of items) {
+        for (const t of filteredItems) {
           const y = t.fecha || "Sin año";
           if (!byYear.has(y)) byYear.set(y, []);
           byYear.get(y).push(t);
@@ -716,6 +722,26 @@ export const TorneosPage = () => {
                   variant={estadoFiltro === opt.val ? "contained" : "outlined"}
                   onClick={() => {
                     setEstadoFiltro(opt.val);
+                    setPage(0);
+                  }}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+              <Divider orientation="vertical" flexItem sx={{ display: { xs: "none", sm: "block" }, mx: 0.5 }} />
+              {[
+                { val: "all", label: "Todos", color: "primary" },
+                { val: "local", label: "Torneos Locales", color: "primary" },
+                { val: "copa", label: "Copas", color: "warning" },
+                { val: "nacional", label: "Nacionales", color: "info" },
+              ].map((opt) => (
+                <Button
+                  key={opt.val}
+                  size="small"
+                  color={opt.color}
+                  variant={soloCopas === opt.val ? "contained" : "outlined"}
+                  onClick={() => {
+                    setSoloCopas(opt.val);
                     setPage(0);
                   }}
                 >
@@ -896,7 +922,7 @@ export const TorneosPage = () => {
                 </Grid>
               </Paper>
             ))}
-            {items.length === 0 && (
+            {filteredItems.length === 0 && (
               <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
                 <Typography color="text.secondary">Sin torneos</Typography>
               </Paper>
