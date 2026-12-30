@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Avatar,
@@ -20,12 +20,37 @@ import {
   Select,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { Ban, CalendarCheck, ChevronLeft, ChevronRight, RotateCcw, SlidersHorizontal, Square, Trophy } from "lucide-react";
+import {
+  Ban,
+  CalendarCheck,
+  ChevronLeft,
+  ChevronRight,
+  LayoutGrid,
+  LineChart as LineChartIcon,
+  RotateCcw,
+  SlidersHorizontal,
+  Square,
+  Trophy,
+} from "lucide-react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
@@ -51,6 +76,103 @@ const WhistleIcon = () => (
   </svg>
 );
 
+const shortTorneoLabel = (nombre, fecha) => {
+  const n = String(nombre || "").toUpperCase();
+  const yr = String(fecha || "").slice(-2);
+  if (n.includes("HONOR")) return `DH ${yr}`;
+  if (n.includes("CAMPEON") && n.includes("NACIONAL")) return `CCN ${yr}`;
+  if (n.includes("CAMPEON")) return `CC ${yr}`;
+  if (n.includes("APERTURA")) return `AP ${yr}`;
+  if (n.includes("CLAUSURA")) return `CL ${yr}`;
+  if (n.includes("COPA") && n.includes("MEND")) return `CM ${yr}`;
+  if (n.includes("ANUAL")) return `AN ${yr}`;
+  if (n.includes("NACIONAL")) return `NA ${yr}`;
+  const clean = String(nombre || "").trim().slice(0, 5);
+  return `${clean} ${yr}`.trim();
+};
+
+const RIVAL_METRIC_META = {
+  gol: { label: "Goles", color: "#10B981" },
+  pj: { label: "PJ", color: "#1E5699" },
+  amarilla: { label: "Amarillas", color: "#F59E0B" },
+  falta: { label: "Faltas", color: "#D92736" },
+};
+
+const JugadorProgTooltip = ({ active, payload, discMode = "totales" }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const d = payload[0]?.payload;
+  if (!d) return null;
+  return (
+    <Paper
+      elevation={6}
+      sx={{
+        p: 1.25,
+        borderRadius: 2,
+        border: "1px solid",
+        borderColor: "divider",
+        minWidth: 195,
+      }}
+    >
+      <Stack spacing={0.35}>
+        <Stack direction="row" spacing={0.5} alignItems="center">
+          <Typography variant="subtitle2" fontWeight={800} sx={{ lineHeight: 1.2 }}>
+            {d.tooltipTitle}
+          </Typography>
+          {Number(d.campeonatos) > 0 && <Trophy size={13} color="#F59E0B" />}
+        </Stack>
+        {d.tooltipSub && (
+          <Typography variant="caption" color="text.secondary" fontWeight={600}>
+            {d.tooltipSub}
+          </Typography>
+        )}
+        <Typography variant="caption" color="text.secondary">
+          PJ: <strong>{d.pj}</strong> · Goles: <strong style={{ color: "#10B981" }}>{d.gol}</strong> ({d.golPj}/PJ)
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          {discMode === "prom" ? (
+            <>
+              AM: <strong style={{ color: "#F59E0B" }}>{d.amPj}/PJ</strong> · AZ: <strong style={{ color: "#3B82F6" }}>{d.azPj}/PJ</strong> · FAL: <strong>{d.falPj}/PJ</strong>
+            </>
+          ) : (
+            <>
+              AM: <strong style={{ color: "#F59E0B" }}>{d.amarilla}</strong> · AZ: <strong style={{ color: "#3B82F6" }}>{d.azul}</strong> · FAL: <strong>{d.falta}</strong> · SUSP: <strong style={{ color: "#EF4444" }}>{d.suspendido}</strong>
+            </>
+          )}
+        </Typography>
+      </Stack>
+    </Paper>
+  );
+};
+
+const TopRivalTooltip = ({ active, payload, metric }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const d = payload[0]?.payload;
+  if (!d) return null;
+  const meta = RIVAL_METRIC_META[metric] || RIVAL_METRIC_META.gol;
+  return (
+    <Paper
+      elevation={6}
+      sx={{
+        p: 1.15,
+        borderRadius: 2,
+        border: "1px solid",
+        borderColor: "divider",
+        minWidth: 170,
+      }}
+    >
+      <Typography variant="caption" fontWeight={800} display="block" mb={0.3}>
+        {d.nombre}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" display="block">
+        {meta.label}: <strong style={{ color: meta.color }}>{d[metric]}</strong>
+      </Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.68rem" }}>
+        {d.pj} PJ · {d.gol} G · {d.amarilla} AM · {d.falta} FAL
+      </Typography>
+    </Paper>
+  );
+};
+
 export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
   const { isAdmin } = useAuth();
   const theme = useTheme();
@@ -65,6 +187,10 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
   const [rivalPage, setRivalPage] = useState(0);
   const [rivalFiltro, setRivalFiltro] = useState(null);
   const [expandedTorneoId, setExpandedTorneoId] = useState(null);
+  const [viewMode, setViewMode] = useState("lista");
+  const [progGroupBy, setProgGroupBy] = useState("anio");
+  const [discMode, setDiscMode] = useState("totales");
+  const [rivalMetric, setRivalMetric] = useState("gol");
 
   useEffect(() => {
     if (!open || !personaId) return;
@@ -75,25 +201,116 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
     setKpiModal(null);
     setRivalFiltro(null);
     setExpandedTorneoId(null);
+    setViewMode("lista");
+    setProgGroupBy("anio");
+    setDiscMode("totales");
+    setRivalMetric("gol");
     apiClient
       .get(`/planilla/jugador/${personaId}/historial`)
       .then(({ data: res }) => setData(res))
       .catch((err) => setError(err.response?.data?.error || "Error cargando historial"));
   }, [open, personaId]);
 
-  const list = data?.porTorneo || [];
+  const list = useMemo(() => data?.porTorneo || [], [data]);
   const categorias = Array.from(new Set(list.map((t) => String(t.categoria || "")).filter(Boolean))).sort((a, b) =>
     a.localeCompare(b, "es")
   );
 
-  const q = torneoSearch.trim().toLowerCase();
-  const qAnio = anioFiltro.trim();
-  const filtered = list.filter((t) => {
-    if (qAnio && !String(t.torneoFecha || "").includes(qAnio)) return false;
-    if (catFiltro.length > 0 && !catFiltro.includes(String(t.categoria))) return false;
-    if (q && !String(t.torneoNombre || "").toLowerCase().includes(q)) return false;
-    return true;
-  });
+  const filtered = useMemo(() => {
+    const q = torneoSearch.trim().toLowerCase();
+    const qAnio = anioFiltro.trim();
+    return list.filter((t) => {
+      if (qAnio && !String(t.torneoFecha || "").includes(qAnio)) return false;
+      if (catFiltro.length > 0 && !catFiltro.includes(String(t.categoria))) return false;
+      if (q && !String(t.torneoNombre || "").toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [list, anioFiltro, catFiltro, torneoSearch]);
+
+  const progSeries = useMemo(() => {
+    if (progGroupBy === "anio") {
+      const yearMap = new Map();
+      for (const t of filtered) {
+        const y = String(t.torneoFecha || "S/A");
+        if (!yearMap.has(y)) {
+          yearMap.set(y, {
+            label: y,
+            tooltipTitle: `Año ${y}`,
+            torneos: 0,
+            campeonatos: 0,
+            pj: 0,
+            gol: 0,
+            amarilla: 0,
+            azul: 0,
+            falta: 0,
+            suspendido: 0,
+          });
+        }
+        const row = yearMap.get(y);
+        row.torneos += 1;
+        row.campeonatos += Number(t.esCampeon) === 1 ? 1 : 0;
+        row.pj += Number(t.pj || 0);
+        row.gol += Number(t.gol || 0);
+        row.amarilla += Number(t.amarilla || 0);
+        row.azul += Number(t.azul || 0);
+        row.falta += Number(t.falta || 0);
+        row.suspendido += Number(t.suspendido || 0);
+      }
+      return Array.from(yearMap.values())
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .map((r) => ({
+          ...r,
+          tooltipSub: `${r.torneos} ${r.torneos === 1 ? "torneo" : "torneos"}${r.campeonatos > 0 ? ` · ${r.campeonatos} ${r.campeonatos === 1 ? "título" : "títulos"}` : ""}`,
+          golPj: r.pj > 0 ? Number((r.gol / r.pj).toFixed(2)) : 0,
+          amPj: r.pj > 0 ? Number((r.amarilla / r.pj).toFixed(2)) : 0,
+          azPj: r.pj > 0 ? Number((r.azul / r.pj).toFixed(2)) : 0,
+          falPj: r.pj > 0 ? Number((r.falta / r.pj).toFixed(2)) : 0,
+        }));
+    }
+
+    const stageOrder = (nombre) => {
+      const n = String(nombre || "").toUpperCase();
+      if (n.includes("APERTURA")) return 1;
+      if (n.includes("CLAUSURA")) return 2;
+      if (n.includes("ANUAL")) return 3;
+      return 2;
+    };
+    const sorted = [...filtered].sort(
+      (a, b) =>
+        String(a.torneoFecha || "").localeCompare(String(b.torneoFecha || "")) ||
+        stageOrder(a.torneoNombre) - stageOrder(b.torneoNombre) ||
+        Number(a.torneoId) - Number(b.torneoId)
+    );
+    const seen = new Map();
+    return sorted.map((t) => {
+      const base = shortTorneoLabel(t.torneoNombre, t.torneoFecha);
+      const count = (seen.get(base) || 0) + 1;
+      seen.set(base, count);
+      const label = count > 1 ? `${base} (${count})` : base;
+      const pj = Number(t.pj || 0);
+      const gol = Number(t.gol || 0);
+      const amarilla = Number(t.amarilla || 0);
+      const azul = Number(t.azul || 0);
+      const falta = Number(t.falta || 0);
+      const suspendido = Number(t.suspendido || 0);
+      return {
+        label,
+        tooltipTitle: `${t.torneoNombre} (${t.torneoFecha})`,
+        tooltipSub: t.categoria || "-",
+        campeonatos: Number(t.esCampeon) === 1 ? 1 : 0,
+        pj,
+        gol,
+        amarilla,
+        azul,
+        falta,
+        suspendido,
+        golPj: pj > 0 ? Number((gol / pj).toFixed(2)) : 0,
+        amPj: pj > 0 ? Number((amarilla / pj).toFixed(2)) : 0,
+        azPj: pj > 0 ? Number((azul / pj).toFixed(2)) : 0,
+        falPj: pj > 0 ? Number((falta / pj).toFixed(2)) : 0,
+      };
+    });
+  }, [filtered, progGroupBy]);
 
   const filteredIds = new Set(filtered.map((t) => t.torneoId));
   const rivalMap = new Map();
@@ -150,8 +367,8 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
       slotProps={{
         paper: {
           sx: {
-            height: { xs: "92vh", sm: "86vh" },
-            maxHeight: 780,
+            height: { xs: "94vh", sm: "90vh", lg: "92vh" },
+            maxHeight: "94vh",
             display: "flex",
             flexDirection: "column",
           },
@@ -266,45 +483,66 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
               ))}
             </Box>
 
-            <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
-              <Button
+            <Stack direction="row" spacing={1} justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
+              <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                <Button
+                  size="small"
+                  variant={filtersOpen ? "contained" : "outlined"}
+                  startIcon={<SlidersHorizontal size={16} />}
+                  onClick={() => setFiltersOpen((v) => !v)}
+                >
+                  {filtersOpen ? "Ocultar filtros" : "Filtros"}
+                </Button>
+                {!filtersOpen && torneoSearch.trim() && (
+                  <Chip
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    label={`Torneo: ${torneoSearch.trim()}`}
+                    onDelete={() => setTorneoSearch("")}
+                    sx={{ fontWeight: 600 }}
+                  />
+                )}
+                {!filtersOpen && anioFiltro.trim() && (
+                  <Chip
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    label={`Año: ${anioFiltro.trim()}`}
+                    onDelete={() => setAnioFiltro("")}
+                    sx={{ fontWeight: 600 }}
+                  />
+                )}
+                {!filtersOpen && catFiltro.length > 0 && (
+                  <Chip
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    label={`Cat: ${catFiltro.join(", ")}`}
+                    onDelete={() => setCatFiltro([])}
+                    sx={{ fontWeight: 600 }}
+                  />
+                )}
+              </Stack>
+
+              <ToggleButtonGroup
                 size="small"
-                variant={filtersOpen ? "contained" : "outlined"}
-                startIcon={<SlidersHorizontal size={16} />}
-                onClick={() => setFiltersOpen((v) => !v)}
+                exclusive
+                value={viewMode}
+                onChange={(_, v) => {
+                  if (v) setViewMode(v);
+                }}
+                sx={{ height: 28 }}
               >
-                {filtersOpen ? "Ocultar filtros" : "Filtros"}
-              </Button>
-              {!filtersOpen && torneoSearch.trim() && (
-                <Chip
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                  label={`Torneo: ${torneoSearch.trim()}`}
-                  onDelete={() => setTorneoSearch("")}
-                  sx={{ fontWeight: 600 }}
-                />
-              )}
-              {!filtersOpen && anioFiltro.trim() && (
-                <Chip
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                  label={`Año: ${anioFiltro.trim()}`}
-                  onDelete={() => setAnioFiltro("")}
-                  sx={{ fontWeight: 600 }}
-                />
-              )}
-              {!filtersOpen && catFiltro.length > 0 && (
-                <Chip
-                  size="small"
-                  color="primary"
-                  variant="outlined"
-                  label={`Cat: ${catFiltro.join(", ")}`}
-                  onDelete={() => setCatFiltro([])}
-                  sx={{ fontWeight: 600 }}
-                />
-              )}
+                <ToggleButton value="lista" sx={{ px: 1.1, gap: 0.5, fontSize: "0.72rem", fontWeight: 700 }}>
+                  <LayoutGrid size={13} />
+                  Lista
+                </ToggleButton>
+                <ToggleButton value="progresion" sx={{ px: 1.1, gap: 0.5, fontSize: "0.72rem", fontWeight: 700 }}>
+                  <LineChartIcon size={13} />
+                  Progresión
+                </ToggleButton>
+              </ToggleButtonGroup>
             </Stack>
 
             <Collapse in={filtersOpen} sx={{ flexShrink: 0 }}>
@@ -372,6 +610,282 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
               </Stack>
             </Collapse>
 
+            {viewMode === "progresion" ? (
+              <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
+                {progSeries.length === 0 ? (
+                  <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+                    <Typography color="text.secondary">Sin datos para graficar con los filtros actuales</Typography>
+                  </Paper>
+                ) : (() => {
+                  const cursorFill =
+                    theme.palette.mode === "dark"
+                      ? "rgba(255, 255, 255, 0.08)"
+                      : "rgba(30, 86, 153, 0.08)";
+                  const topRivales = rivales
+                    .filter((r) => Number(r[rivalMetric] || 0) > 0)
+                    .sort((a, b) => Number(b[rivalMetric] || 0) - Number(a[rivalMetric] || 0))
+                    .slice(0, 8)
+                    .map((r) => ({
+                      ...r,
+                      shortNombre: String(r.nombre || "").length > 18 ? `${String(r.nombre).slice(0, 17)}…` : r.nombre,
+                    }));
+                  const rivalMeta = RIVAL_METRIC_META[rivalMetric] || RIVAL_METRIC_META.gol;
+
+                  return (
+                    <Stack spacing={1.5}>
+                      {/* Controls Bar */}
+                      <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
+                        <ToggleButtonGroup
+                          size="small"
+                          exclusive
+                          value={progGroupBy}
+                          onChange={(_, v) => {
+                            if (v) setProgGroupBy(v);
+                          }}
+                          sx={{ height: 28 }}
+                        >
+                          <ToggleButton value="anio" sx={{ px: 1.2, fontSize: "0.72rem", fontWeight: 700 }}>
+                            Por Año
+                          </ToggleButton>
+                          <ToggleButton value="torneo" sx={{ px: 1.2, fontSize: "0.72rem", fontWeight: 700 }}>
+                            Por Torneo
+                          </ToggleButton>
+                        </ToggleButtonGroup>
+                      </Stack>
+
+                      {/* 1. Goles + Goles/PJ */}
+                      <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5 }}>
+                        <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+                          Goles (barras) y Promedio Goles/PJ (línea)
+                        </Typography>
+                        <Box sx={{ width: "100%", height: 195 }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <ComposedChart
+                              data={progSeries}
+                              syncId="jug-prog"
+                              margin={{ top: 10, right: 12, left: -12, bottom: 0 }}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
+                              <XAxis
+                                dataKey="label"
+                                tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                axisLine={{ stroke: theme.palette.divider }}
+                                tickLine={false}
+                              />
+                              <YAxis
+                                yAxisId="left"
+                                allowDecimals={false}
+                                tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
+                              <YAxis
+                                yAxisId="right"
+                                orientation="right"
+                                tick={{ fontSize: 10.5, fill: theme.palette.text.secondary }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
+                              <RechartsTooltip cursor={{ fill: cursorFill, radius: 6 }} content={<JugadorProgTooltip />} />
+                              <Bar yAxisId="left" dataKey="gol" fill="#10B981" radius={[5, 5, 0, 0]} maxBarSize={36}>
+                                {progSeries.map((entry, idx) => (
+                                  <Cell
+                                    key={`gol-cell-${entry.label}-${idx}`}
+                                    fill={Number(entry.campeonatos) > 0 ? "#F59E0B" : "#10B981"}
+                                  />
+                                ))}
+                              </Bar>
+                              <Line
+                                yAxisId="right"
+                                type="monotone"
+                                dataKey="golPj"
+                                stroke="#1E5699"
+                                strokeWidth={2.5}
+                                dot={{ r: 4, fill: "#1E5699", stroke: theme.palette.background.paper, strokeWidth: 1.5 }}
+                                activeDot={{ r: 6 }}
+                              />
+                            </ComposedChart>
+                          </ResponsiveContainer>
+                        </Box>
+                      </Paper>
+
+                      {/* 2. Participación: PJ y Suspensiones */}
+                      <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5 }}>
+                        <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ display: "block", mb: 0.5 }}>
+                          Participación — PJ y Suspensiones
+                        </Typography>
+                        <Box sx={{ width: "100%", height: 155 }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={progSeries}
+                              syncId="jug-prog"
+                              margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
+                              <XAxis
+                                dataKey="label"
+                                tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                axisLine={{ stroke: theme.palette.divider }}
+                                tickLine={false}
+                              />
+                              <YAxis
+                                allowDecimals={false}
+                                tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
+                              <RechartsTooltip cursor={{ fill: cursorFill, radius: 6 }} content={<JugadorProgTooltip />} />
+                              <Bar dataKey="pj" name="PJ" fill="#1E5699" radius={[5, 5, 0, 0]} maxBarSize={32} />
+                              <Bar dataKey="suspendido" name="Susp." fill="#EF4444" radius={[5, 5, 0, 0]} maxBarSize={32} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </Box>
+                      </Paper>
+
+                      {/* 3. Disciplina: AM, AZ, FAL */}
+                      <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5 }}>
+                        <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap mb={0.5}>
+                          <Typography variant="caption" fontWeight={800} color="text.secondary">
+                            Disciplina — Amarillas, Azules y Faltas ({discMode === "totales" ? "Totales" : "Promedio / PJ"})
+                          </Typography>
+                          <ToggleButtonGroup
+                            size="small"
+                            exclusive
+                            value={discMode}
+                            onChange={(_, v) => {
+                              if (v) setDiscMode(v);
+                            }}
+                            sx={{ height: 24 }}
+                          >
+                            <ToggleButton value="totales" sx={{ px: 1, fontSize: "0.68rem", fontWeight: 700 }}>
+                              Totales
+                            </ToggleButton>
+                            <ToggleButton value="prom" sx={{ px: 1, fontSize: "0.68rem", fontWeight: 700 }}>
+                              / PJ
+                            </ToggleButton>
+                          </ToggleButtonGroup>
+                        </Stack>
+                        <Box sx={{ width: "100%", height: 160 }}>
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart
+                              data={progSeries}
+                              syncId="jug-prog"
+                              margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                            >
+                              <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} vertical={false} />
+                              <XAxis
+                                dataKey="label"
+                                tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                axisLine={{ stroke: theme.palette.divider }}
+                                tickLine={false}
+                              />
+                              <YAxis
+                                allowDecimals={discMode === "prom"}
+                                tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                axisLine={false}
+                                tickLine={false}
+                              />
+                              <RechartsTooltip cursor={{ fill: cursorFill, radius: 6 }} content={<JugadorProgTooltip discMode={discMode} />} />
+                              <Bar
+                                dataKey={discMode === "totales" ? "amarilla" : "amPj"}
+                                name="Amarillas"
+                                fill="#F59E0B"
+                                radius={[4, 4, 0, 0]}
+                                maxBarSize={24}
+                              />
+                              <Bar
+                                dataKey={discMode === "totales" ? "azul" : "azPj"}
+                                name="Azules"
+                                fill="#3B82F6"
+                                radius={[4, 4, 0, 0]}
+                                maxBarSize={24}
+                              />
+                              <Bar
+                                dataKey={discMode === "totales" ? "falta" : "falPj"}
+                                name="Faltas"
+                                fill="#64748B"
+                                radius={[4, 4, 0, 0]}
+                                maxBarSize={24}
+                              />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </Box>
+                      </Paper>
+
+                      {/* 4. Top 8 Rivales */}
+                      <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5 }}>
+                        <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap mb={0.75}>
+                          <Typography variant="caption" fontWeight={800} color="text.secondary">
+                            Top 8 Rivales — {rivalMeta.label}
+                          </Typography>
+                          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                            {Object.entries(RIVAL_METRIC_META).map(([k, meta]) => (
+                              <Chip
+                                key={k}
+                                size="small"
+                                label={meta.label}
+                                variant={rivalMetric === k ? "filled" : "outlined"}
+                                onClick={() => setRivalMetric(k)}
+                                sx={{
+                                  height: 22,
+                                  fontWeight: 700,
+                                  fontSize: "0.7rem",
+                                  ...(rivalMetric === k
+                                    ? { bgcolor: meta.color, color: "#fff", "&:hover": { bgcolor: meta.color } }
+                                    : {}),
+                                }}
+                              />
+                            ))}
+                          </Stack>
+                        </Stack>
+                        {topRivales.length === 0 ? (
+                          <Typography variant="caption" color="text.secondary" sx={{ py: 2, display: "block", textAlign: "center" }}>
+                            Sin registros de {rivalMeta.label.toLowerCase()} contra rivales con los filtros actuales.
+                          </Typography>
+                        ) : (
+                          <Box sx={{ width: "100%", height: Math.max(150, topRivales.length * 32) }}>
+                            <ResponsiveContainer width="100%" height="100%">
+                              <BarChart
+                                data={topRivales}
+                                layout="vertical"
+                                margin={{ top: 4, right: 20, left: 10, bottom: 0 }}
+                              >
+                                <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} horizontal={false} />
+                                <XAxis
+                                  type="number"
+                                  allowDecimals={false}
+                                  tick={{ fontSize: 11, fill: theme.palette.text.secondary }}
+                                  axisLine={{ stroke: theme.palette.divider }}
+                                  tickLine={false}
+                                />
+                                <YAxis
+                                  type="category"
+                                  dataKey="shortNombre"
+                                  width={125}
+                                  tick={{ fontSize: 11, fill: theme.palette.text.primary }}
+                                  axisLine={false}
+                                  tickLine={false}
+                                />
+                                <RechartsTooltip
+                                  cursor={{ fill: cursorFill, radius: 4 }}
+                                  content={<TopRivalTooltip metric={rivalMetric} />}
+                                />
+                                <Bar
+                                  dataKey={rivalMetric}
+                                  fill={rivalMeta.color}
+                                  radius={[0, 6, 6, 0]}
+                                  maxBarSize={22}
+                                />
+                              </BarChart>
+                            </ResponsiveContainer>
+                          </Box>
+                        )}
+                      </Paper>
+                    </Stack>
+                  );
+                })()}
+              </Box>
+            ) : (
             <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
               {(() => {
                 const byYear = new Map();
@@ -490,6 +1004,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                 );
               })()}
             </Box>
+            )}
           </Stack>
         )}
       </DialogContent>
