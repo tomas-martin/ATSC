@@ -15,6 +15,8 @@ export const torneoSchema = z.object({
   fase: z.coerce.number().int().min(0).default(0),
   copa: z.coerce.number().int().min(0).default(0),
   tipo: z.coerce.number().int().min(0).max(2).default(0),
+  dtId: z.coerce.number().int().min(0).default(0),
+  dtBId: z.coerce.number().int().min(0).default(0),
 });
 
 export const torneoClubSchema = z.object({
@@ -34,6 +36,30 @@ export const partidoSchema = z.object({
   penalesVisitante: z.coerce.number().int().min(0).default(0),
   video: z.string().trim().max(400).default(''),
 });
+
+export async function getCuerpoTecnico(req, res, next) {
+  try {
+    const data = await TorneosModel.getCuerpoTecnico({
+      search: req.query.search || '',
+      fecha: req.query.fecha || '',
+      tipoCategoriaId: req.query.tipoCategoriaId || '',
+      estado: req.query.estado ?? 'all',
+    });
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getCuerpoTecnicoDetalle(req, res, next) {
+  try {
+    const data = await TorneosModel.getCuerpoTecnicoDetalle(req.params.personaId);
+    if (!data) return res.status(404).json({ error: 'Técnico no encontrado' });
+    res.json(data);
+  } catch (err) {
+    next(err);
+  }
+}
 
 export async function getPlantelGlobal(req, res, next) {
   try {

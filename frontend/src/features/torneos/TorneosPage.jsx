@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   CardActionArea,
+  Checkbox,
   Chip,
   Collapse,
   Dialog,
@@ -18,6 +19,8 @@ import {
   Grid,
   IconButton,
   InputLabel,
+  LinearProgress,
+  ListItemText,
   MenuItem,
   Paper,
   Select,
@@ -35,11 +38,12 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { BarChart3, Calendar, FileDown, ListOrdered, Pencil, Plus, Search, SlidersHorizontal, Trash2, Trophy, Users } from "lucide-react";
+import { BarChart3, Briefcase, Calendar, FileDown, ListOrdered, Pencil, Plus, RotateCcw, SlidersHorizontal, Trash2, Trophy, Users } from "lucide-react";
 import { Link as RouterLink } from "react-router-dom";
 import apiClient, { apiUrl } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { formatFechaLabel } from "../../utils/playoffLabels";
+import { CuerpoTecnicoDialog } from "./CuerpoTecnicoDialog";
 import { JugadorHistorialDialog } from "./JugadorHistorialDialog";
 
 const EMPTY_FORM = {
@@ -49,6 +53,8 @@ const EMPTY_FORM = {
   campeonId: 0,
   campeon1Id: 0,
   campeon2Id: 0,
+  dtId: 0,
+  dtBId: 0,
   cantFecha: 14,
   estado: 0,
   tipo: 0,
@@ -88,19 +94,29 @@ export const TorneosPage = () => {
   const [mostrarTodosEscudos, setMostrarTodosEscudos] = useState(false);
 
   const [search, setSearch] = useState(saved.search ?? "");
-  const [tipoFiltro, setTipoFiltro] = useState(saved.tipoFiltro ?? "all");
+  const [tipoFiltro, setTipoFiltro] = useState(() => {
+    const v = saved.tipoFiltro;
+    if (Array.isArray(v)) return v.map(String);
+    if (v && v !== "all") return [String(v)];
+    return [];
+  });
   const [fechaFiltro, setFechaFiltro] = useState(saved.fechaFiltro ?? "");
   const [estadoFiltro, setEstadoFiltro] = useState(saved.estadoFiltro ?? "0");
   const [talleresEquipoFiltro, setTalleresEquipoFiltro] = useState(saved.talleresEquipoFiltro ?? "all");
   const [plantelGlobal, setPlantelGlobal] = useState([]);
   const [histPersonaId, setHistPersonaId] = useState(null);
   const [plSortBy, setPlSortBy] = useState("pj");
-  const [filtersOpen, setFiltersOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 900 : true
-  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [plSortDir, setPlSortDir] = useState("desc");
   const [jugadorSearch, setJugadorSearch] = useState("");
   const [jugadorEstado, setJugadorEstado] = useState("0");
+  const [ctList, setCtList] = useState([]);
+  const [ctPersonaId, setCtPersonaId] = useState(null);
+  const [ctSortBy, setCtSortBy] = useState("titulos");
+  const [ctSortDir, setCtSortDir] = useState("desc");
+  const [ctSearch, setCtSearch] = useState("");
+  const [ctEstado, setCtEstado] = useState("all");
+  const [allPersonas, setAllPersonas] = useState([]);
   const [page, setPage] = useState(saved.page ?? 0);
   const [rowsPerPage, setRowsPerPage] = useState(saved.rowsPerPage ?? 10);
   const [error, setError] = useState("");
@@ -120,7 +136,7 @@ export const TorneosPage = () => {
       const { data } = await apiClient.get("/torneos", {
         params: {
           search: search || undefined,
-          tipoCategoriaId: tipoFiltro,
+          tipoCategoriaId: tipoFiltro.length > 0 ? tipoFiltro.join(",") : undefined,
           fecha: fechaFiltro || undefined,
           estado: tab === 0 ? estadoFiltro : "2",
         },
@@ -157,15 +173,28 @@ export const TorneosPage = () => {
     apiClient
       .get("/torneos/plantel-global", {
         params: {
-          search: search || undefined,
           fecha: fechaFiltro || undefined,
-          tipoCategoriaId: tipoFiltro !== "all" ? tipoFiltro : undefined,
+          tipoCategoriaId: tipoFiltro.length > 0 ? tipoFiltro.join(",") : undefined,
           estado: jugadorEstado,
         },
       })
       .then(({ data }) => setPlantelGlobal(Array.isArray(data) ? data : []))
       .catch(() => setPlantelGlobal([]));
-  }, [tab, search, fechaFiltro, tipoFiltro, jugadorEstado]);
+  }, [tab, fechaFiltro, tipoFiltro, jugadorEstado]);
+
+  useEffect(() => {
+    if (tab !== 4) return;
+    apiClient
+      .get("/torneos/cuerpo-tecnico", {
+        params: {
+          fecha: fechaFiltro || undefined,
+          tipoCategoriaId: tipoFiltro.length > 0 ? tipoFiltro.join(",") : undefined,
+          estado: ctEstado,
+        },
+      })
+      .then(({ data }) => setCtList(Array.isArray(data) ? data : []))
+      .catch(() => setCtList([]));
+  }, [tab, fechaFiltro, tipoFiltro, ctEstado]);
 
   useEffect(() => {
     apiClient.get("/catalogos/tipos-categoria").then(({ data }) => setTiposCat(data)).catch(() => { });
@@ -176,7 +205,7 @@ export const TorneosPage = () => {
   }, []);
 
   const filteredAgenda = agenda.filter((m) => {
-    if (tipoFiltro !== "all" && String(m.tipoCategoriaId) !== String(tipoFiltro)) {
+    if (tipoFiltro.length > 0 && !tipoFiltro.includes(String(m.tipoCategoriaId))) {
       return false;
     }
     if (talleresEquipoFiltro === "1") {
@@ -321,10 +350,38 @@ export const TorneosPage = () => {
     loadTorneos();
   }, [loadTorneos]);
 
+  const loadAllPersonas = useCallback(async () => {
+    if (allPersonas.length > 0) return;
+    try {
+      const { data: first } = await apiClient.get("/personas", {
+        params: { page: 1, limit: 100, estado: "all", tipoPersonaId: 4 },
+      });
+      const firstItems = Array.isArray(first?.items) ? first.items : [];
+      const total = Number(first?.total || firstItems.length);
+      const totalPages = Math.ceil(total / 100);
+      if (totalPages <= 1) {
+        setAllPersonas(firstItems);
+        return;
+      }
+      const rest = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+          apiClient
+            .get("/personas", { params: { page: i + 2, limit: 100, estado: "all", tipoPersonaId: 4 } })
+            .then(({ data }) => (Array.isArray(data?.items) ? data.items : []))
+        )
+      );
+      setAllPersonas([...firstItems, ...rest.flat()]);
+    } catch {
+      // ignore error loading personas for DT selector
+    }
+  }, [allPersonas.length]);
+
   const openNew = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setTorneoClubes([]);
     setDialogOpen(true);
+    loadAllPersonas();
   };
 
   const openEdit = async (t) => {
@@ -336,6 +393,8 @@ export const TorneosPage = () => {
       campeonId: t.campeonId || 0,
       campeon1Id: t.campeon1Id || 0,
       campeon2Id: t.campeon2Id || 0,
+      dtId: t.dtId || 0,
+      dtBId: t.dtBId || 0,
       cantFecha: t.cantFecha ?? 0,
       estado: t.estado ?? 0,
       tipo: t.tipo ?? 0,
@@ -347,6 +406,7 @@ export const TorneosPage = () => {
     setEquipoSel(null);
     setZonaClub("I");
     setDialogOpen(true);
+    loadAllPersonas();
     try {
       const [{ data: det }, eqRes] = await Promise.all([
         apiClient.get(`/torneos/${t.id}`),
@@ -421,7 +481,8 @@ export const TorneosPage = () => {
     if (!t.campeonNombre && !t.campeon1Nombre && !t.campeon2Nombre) return false;
     if (soloCopas === "copa") return t.copa === 1;
     if (soloCopas === "nacional") return t.tipo === 1 && t.copa !== 1;
-    if (soloCopas === "local") return t.copa !== 1 && t.tipo !== 1;
+    if (soloCopas === "anual") return /anual/i.test(t.nombre || "");
+    if (soloCopas === "local") return t.copa !== 1 && t.tipo !== 1 && !/anual/i.test(t.nombre || "");
     return true;
   });
   const categoriasTorneo = tiposCat
@@ -429,7 +490,7 @@ export const TorneosPage = () => {
     .slice()
     .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
   const categoriasVisibles =
-    tab === 1 || tab === 3
+    tab === 1 || tab === 3 || tab === 4
       ? categoriasTorneo.filter((tc) => !(tc.id >= 1 && tc.id <= 4))
       : categoriasTorneo;
 
@@ -482,9 +543,29 @@ export const TorneosPage = () => {
       : palmaresBase;
   const paginatedPalmares = palmares.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
+  const qJugGlobal = jugadorSearch.trim().toLowerCase();
+  const filteredPlantel = qJugGlobal
+    ? plantelGlobal.filter((p) =>
+      `${p.apellido || ""} ${p.nombre || ""}`.toLowerCase().includes(qJugGlobal)
+    )
+    : plantelGlobal;
+
+  const qCt = ctSearch.trim().toLowerCase();
+  const filteredCt = qCt
+    ? ctList.filter((d) =>
+      `${d.apellido || ""} ${d.nombre || ""}`.toLowerCase().includes(qCt)
+    )
+    : ctList;
+
   return (
-    <Stack spacing={2.5}>
-      <Box>
+    <Stack
+      spacing={2}
+      sx={{
+        height: { xs: "calc(100vh - 132px)", sm: "calc(100vh - 136px)" },
+        overflow: "hidden",
+      }}
+    >
+      <Box sx={{ flexShrink: 0 }}>
         <Typography variant="h5" fontWeight={700}>
           Torneos y Campeones
         </Typography>
@@ -493,9 +574,9 @@ export const TorneosPage = () => {
         </Typography>
       </Box>
 
-      {error && <Alert severity="error">{error}</Alert>}
+      {error && <Alert severity="error" sx={{ flexShrink: 0 }}>{error}</Alert>}
 
-      <Paper variant="outlined" sx={{ px: { xs: 0.5, sm: 2 } }}>
+      <Paper variant="outlined" sx={{ px: { xs: 0.5, sm: 2 }, flexShrink: 0 }}>
         <Tabs
           value={tab}
           onChange={(_, v) => {
@@ -510,24 +591,107 @@ export const TorneosPage = () => {
           <Tab icon={<Trophy size={16} />} iconPosition="start" label={`Campeones (${ranking.length})`} />
           <Tab icon={<Calendar size={16} />} iconPosition="start" label={`Agenda Talleres (${agenda.length})`} />
           <Tab icon={<Users size={16} />} iconPosition="start" label="Planteles" />
+          <Tab icon={<Briefcase size={16} />} iconPosition="start" label="Cuerpo Técnico" />
         </Tabs>
       </Paper>
 
-      <Stack spacing={1.5}>
+      <Stack spacing={1.5} sx={{ flexShrink: 0 }}>
         <Stack direction="row" spacing={1} justifyContent="space-between" alignItems="center" flexWrap="wrap" useFlexGap>
-          <Button
-            size="small"
-            variant={filtersOpen ? "contained" : "outlined"}
-            startIcon={<SlidersHorizontal size={16} />}
-            onClick={() => setFiltersOpen((v) => !v)}
-          >
-            {filtersOpen ? "Ocultar filtros" : "Filtros"}
-          </Button>
+          <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+            <Button
+              size="small"
+              variant={filtersOpen ? "contained" : "outlined"}
+              startIcon={<SlidersHorizontal size={16} />}
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              {filtersOpen ? "Ocultar filtros" : "Filtros"}
+            </Button>
+            {!filtersOpen && (() => {
+              const activeChips = [];
+              if ((tab === 0 || tab === 1) && search.trim()) {
+                activeChips.push({ key: "search", label: `Torneo: ${search.trim()}`, onDelete: () => { setSearch(""); setPage(0); } });
+              }
+              if (tab === 3 && jugadorSearch.trim()) {
+                activeChips.push({ key: "jug", label: `Jugador: ${jugadorSearch.trim()}`, onDelete: () => setJugadorSearch("") });
+              }
+              if (tab === 4 && ctSearch.trim()) {
+                activeChips.push({ key: "dt", label: `DT: ${ctSearch.trim()}`, onDelete: () => setCtSearch("") });
+              }
+              if (tab !== 2 && fechaFiltro.trim()) {
+                activeChips.push({ key: "anio", label: `Año: ${fechaFiltro.trim()}`, onDelete: () => { setFechaFiltro(""); setPage(0); } });
+              }
+              if (tipoFiltro.length > 0) {
+                const catNames = tipoFiltro
+                  .map((id) => tiposCat.find((tc) => String(tc.id) === String(id))?.nombre || id)
+                  .join(", ");
+                activeChips.push({ key: "cat", label: `Cat: ${catNames}`, onDelete: () => { setTipoFiltro([]); setPage(0); } });
+              }
+              if (tab === 0 && estadoFiltro !== "0") {
+                activeChips.push({
+                  key: "est",
+                  label: estadoFiltro === "2" ? "Estado: Todos" : "Estado: Finalizado",
+                  onDelete: () => { setEstadoFiltro("0"); setPage(0); },
+                });
+              }
+              if (tab === 2 && talleresEquipoFiltro !== "all") {
+                activeChips.push({
+                  key: "eq",
+                  label: talleresEquipoFiltro === "1" ? "Talleres A" : "Talleres B",
+                  onDelete: () => setTalleresEquipoFiltro("all"),
+                });
+              }
+              if (tab === 3 && jugadorEstado !== "0") {
+                activeChips.push({
+                  key: "jest",
+                  label: jugadorEstado === "1" ? "Inactivos" : "Todos",
+                  onDelete: () => setJugadorEstado("0"),
+                });
+              }
+              if (tab === 4 && ctEstado !== "all") {
+                activeChips.push({
+                  key: "ctest",
+                  label: ctEstado === "0" ? "Activos" : "Inactivos",
+                  onDelete: () => setCtEstado("all"),
+                });
+              }
+              return activeChips.map((c) => (
+                <Chip
+                  key={c.key}
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={c.label}
+                  onDelete={c.onDelete}
+                  sx={{ fontWeight: 600 }}
+                />
+              ));
+            })()}
+          </Stack>
 
           {isAdmin && tab === 0 && (
             <Button variant="contained" size="small" startIcon={<Plus size={16} />} onClick={openNew}>
               Nuevo torneo
             </Button>
+          )}
+
+          {tab === 3 && (
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              label={`${filteredPlantel.length} ${filteredPlantel.length === 1 ? "jugador" : "jugadores"}`}
+              sx={{ fontWeight: 700 }}
+            />
+          )}
+
+          {tab === 4 && (
+            <Chip
+              size="small"
+              color="primary"
+              variant="outlined"
+              label={`${filteredCt.length} ${filteredCt.length === 1 ? "técnico" : "técnicos"}`}
+              sx={{ fontWeight: 700 }}
+            />
           )}
         </Stack>
 
@@ -545,7 +709,7 @@ export const TorneosPage = () => {
                   loadTorneos();
                 }}
               >
-                {tab !== 2 && tab !== 3 && (
+                {tab !== 2 && tab !== 3 && tab !== 4 && (
                   <TextField
                     size="small"
                     placeholder="Nombre de torneo..."
@@ -566,86 +730,148 @@ export const TorneosPage = () => {
                     sx={{ flex: 1, minWidth: 180 }}
                   />
                 )}
-                {tab !== 2 && (
+                {tab === 4 && (
                   <TextField
                     size="small"
-                    placeholder="Año"
-                    sx={{ width: { xs: "100%", sm: 90 } }}
-                    value={fechaFiltro}
-                    onChange={(e) => {
-                      setFechaFiltro(e.target.value);
-                      setPage(0);
-                    }}
+                    placeholder="Buscar director técnico (apellido o nombre)..."
+                    value={ctSearch}
+                    onChange={(e) => setCtSearch(e.target.value)}
+                    sx={{ flex: 1, minWidth: 180 }}
                   />
                 )}
-                <FormControl size="small" sx={{ flex: 1, minWidth: 150 }}>
-                  <InputLabel>Categoría</InputLabel>
-                  <Select
-                    label="Categoría"
-                    value={tipoFiltro}
-                    onChange={(e) => {
-                      setTipoFiltro(e.target.value);
-                      setPage(0);
-                    }}
-                  >
-                    <MenuItem value="all">Todas</MenuItem>
-                    {categoriasVisibles.map((tc) => (
-                      <MenuItem key={tc.id} value={String(tc.id)}>
-                        {tc.nombre}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                {tab === 0 && (
-                  <FormControl size="small" sx={{ flex: 1, minWidth: 130 }}>
-                    <InputLabel>Estado</InputLabel>
-                    <Select
-                      label="Estado"
-                      value={estadoFiltro}
+                <Stack direction="row" spacing={1} sx={{ flex: { sm: 2 }, width: "100%", minWidth: 0 }}>
+                  {tab !== 2 && (
+                    <TextField
+                      size="small"
+                      placeholder="Año"
+                      sx={{ width: { xs: 72, sm: 90 }, flexShrink: 0 }}
+                      value={fechaFiltro}
                       onChange={(e) => {
-                        setEstadoFiltro(e.target.value);
+                        setFechaFiltro(e.target.value);
                         setPage(0);
                       }}
-                    >
-                      <MenuItem value="2">Todos</MenuItem>
-                      <MenuItem value="0">En curso</MenuItem>
-                      <MenuItem value="1">Finalizado</MenuItem>
-                    </Select>
-                  </FormControl>
-                )}
-                {tab === 3 && (
-                  <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 130 } }}>
-                    <InputLabel>Estado</InputLabel>
+                    />
+                  )}
+                  <FormControl size="small" sx={{ flex: 1.3, minWidth: 0 }}>
+                    <InputLabel shrink>Categoría</InputLabel>
                     <Select
-                      label="Estado"
-                      value={jugadorEstado}
-                      onChange={(e) => setJugadorEstado(e.target.value)}
+                      multiple
+                      displayEmpty
+                      label="Categoría"
+                      value={tipoFiltro}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setTipoFiltro(typeof val === "string" ? val.split(",") : val);
+                        setPage(0);
+                      }}
+                      renderValue={(selected) => {
+                        if (!selected || selected.length === 0) return "Todas";
+                        return selected
+                          .map((id) => tiposCat.find((tc) => String(tc.id) === String(id))?.nombre || id)
+                          .join(", ");
+                      }}
                     >
-                      <MenuItem value="0">Activos</MenuItem>
-                      <MenuItem value="1">Inactivos</MenuItem>
-                      <MenuItem value="all">Todos</MenuItem>
+                      {categoriasVisibles.map((tc) => {
+                        const idStr = String(tc.id);
+                        return (
+                          <MenuItem key={tc.id} value={idStr}>
+                            <Checkbox size="small" checked={tipoFiltro.includes(idStr)} />
+                            <ListItemText primary={tc.nombre} />
+                          </MenuItem>
+                        );
+                      })}
                     </Select>
                   </FormControl>
-                )}
-                {tab === 2 && (
-                  <FormControl size="small" sx={{ flex: 1, minWidth: 160 }}>
-                    <InputLabel>Equipo Talleres</InputLabel>
-                    <Select
-                      label="Equipo Talleres"
-                      value={talleresEquipoFiltro}
-                      onChange={(e) => setTalleresEquipoFiltro(e.target.value)}
+                  {tab === 0 && (
+                    <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+                      <InputLabel>Estado</InputLabel>
+                      <Select
+                        label="Estado"
+                        value={estadoFiltro}
+                        onChange={(e) => {
+                          setEstadoFiltro(e.target.value);
+                          setPage(0);
+                        }}
+                      >
+                        <MenuItem value="2">Todos</MenuItem>
+                        <MenuItem value="0">En curso</MenuItem>
+                        <MenuItem value="1">Finalizado</MenuItem>
+                      </Select>
+                    </FormControl>
+                  )}
+                  {tab === 3 && (
+                    <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+                      <InputLabel>Estado</InputLabel>
+                      <Select
+                        label="Estado"
+                        value={jugadorEstado}
+                        onChange={(e) => setJugadorEstado(e.target.value)}
+                      >
+                        <MenuItem value="0">Activos</MenuItem>
+                        <MenuItem value="1">Inactivos</MenuItem>
+                        <MenuItem value="all">Todos</MenuItem>
+                      </Select>
+                    </FormControl>
+                  )}
+                  {tab === 4 && (
+                    <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+                      <InputLabel>Estado</InputLabel>
+                      <Select
+                        label="Estado"
+                        value={ctEstado}
+                        onChange={(e) => setCtEstado(e.target.value)}
+                      >
+                        <MenuItem value="all">Todos</MenuItem>
+                        <MenuItem value="0">Activos</MenuItem>
+                        <MenuItem value="1">Inactivos</MenuItem>
+                      </Select>
+                    </FormControl>
+                  )}
+                  {tab === 2 && (
+                    <FormControl size="small" sx={{ flex: 1, minWidth: 0 }}>
+                      <InputLabel>Equipo Talleres</InputLabel>
+                      <Select
+                        label="Equipo Talleres"
+                        value={talleresEquipoFiltro}
+                        onChange={(e) => setTalleresEquipoFiltro(e.target.value)}
+                      >
+                        <MenuItem value="all">Todos (A y B)</MenuItem>
+                        <MenuItem value="1">Talleres A</MenuItem>
+                        <MenuItem value="2">Talleres B</MenuItem>
+                      </Select>
+                    </FormControl>
+                  )}
+                  <Tooltip title="Limpiar filtros">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        setSearch("");
+                        setFechaFiltro("");
+                        setTipoFiltro([]);
+                        setEstadoFiltro("0");
+                        setTalleresEquipoFiltro("all");
+                        setJugadorSearch("");
+                        setJugadorEstado("0");
+                        setPlSortBy("pj");
+                        setPlSortDir("desc");
+                        setCtSearch("");
+                        setCtEstado("all");
+                        setCtSortBy("titulos");
+                        setCtSortDir("desc");
+                        setPage(0);
+                      }}
+                      sx={{
+                        border: "1px solid",
+                        borderColor: "divider",
+                        borderRadius: 1.5,
+                        px: 1,
+                        flexShrink: 0,
+                      }}
                     >
-                      <MenuItem value="all">Todos (A y B)</MenuItem>
-                      <MenuItem value="1">Talleres A</MenuItem>
-                      <MenuItem value="2">Talleres B</MenuItem>
-                    </Select>
-                  </FormControl>
-                )}
-                {tab !== 2 && tab !== 3 && (
-                  <Button type="submit" variant="outlined" startIcon={<Search size={16} />}>
-                    Buscar
-                  </Button>
-                )}
+                      <RotateCcw size={16} />
+                    </IconButton>
+                  </Tooltip>
+                </Stack>
               </Stack>
               {tab === 3 && (
                 <Stack
@@ -685,6 +911,45 @@ export const TorneosPage = () => {
                   ))}
                 </Stack>
               )}
+              {tab === 4 && (
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  alignItems="center"
+                  sx={{ overflowX: "auto", flexWrap: { xs: "nowrap", sm: "wrap" }, pb: 0.5 }}
+                >
+                  <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ whiteSpace: "nowrap", mr: 0.5 }}>
+                    Ordenar por:
+                  </Typography>
+                  {[
+                    ["dt", "DT"],
+                    ["titulos", "Títulos"],
+                    ["efectividad", "Efectividad %"],
+                    ["torneos", "Torneos"],
+                    ["pj", "PJ"],
+                    ["pg", "PG"],
+                    ["gf", "GF"],
+                    ["dif", "DIF"],
+                  ].map(([col, label]) => (
+                    <Chip
+                      key={col}
+                      size="small"
+                      label={ctSortBy === col ? `${label} ${ctSortDir === "asc" ? "↑" : "↓"}` : label}
+                      color={ctSortBy === col ? "primary" : "default"}
+                      variant={ctSortBy === col ? "filled" : "outlined"}
+                      onClick={() => {
+                        if (ctSortBy === col) {
+                          setCtSortDir((d) => (d === "asc" ? "desc" : "asc"));
+                        } else {
+                          setCtSortBy(col);
+                          setCtSortDir(col === "dt" ? "asc" : "desc");
+                        }
+                      }}
+                      sx={{ fontWeight: 700, flexShrink: 0 }}
+                    />
+                  ))}
+                </Stack>
+              )}
             </Stack>
           </Paper>
         </Collapse>
@@ -694,7 +959,8 @@ export const TorneosPage = () => {
         const filteredItems = items.filter((t) => {
           if (soloCopas === "copa") return t.copa === 1;
           if (soloCopas === "nacional") return t.tipo === 1 && t.copa !== 1;
-          if (soloCopas === "local") return t.copa !== 1 && t.tipo !== 1;
+          if (soloCopas === "anual") return /anual/i.test(t.nombre || "");
+          if (soloCopas === "local") return t.copa !== 1 && t.tipo !== 1 && !/anual/i.test(t.nombre || "");
           return true;
         });
         const byYear = new Map();
@@ -708,8 +974,8 @@ export const TorneosPage = () => {
         );
 
         return (
-          <Stack spacing={2.5}>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Stack spacing={2} sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
               {[
                 { val: "2", label: "Todos", color: "primary" },
                 { val: "0", label: "En curso", color: "success" },
@@ -734,6 +1000,7 @@ export const TorneosPage = () => {
                 { val: "local", label: "Torneos Locales", color: "primary" },
                 { val: "copa", label: "Copas", color: "warning" },
                 { val: "nacional", label: "Nacionales", color: "info" },
+                { val: "anual", label: "Final Anual", color: "secondary" },
               ].map((opt) => (
                 <Button
                   key={opt.val}
@@ -749,184 +1016,196 @@ export const TorneosPage = () => {
                 </Button>
               ))}
             </Stack>
-            <Box sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto", pr: 0.5 }}>
+            <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
               <Stack spacing={2}>
                 {years.map(([year, list]) => (
-              <Paper key={year} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
-                <Stack direction="row" spacing={1} alignItems="center" mb={1.5}>
-                  <Box
-                    sx={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      bgcolor: "primary.main",
-                    }}
-                  />
-                  <Typography variant="subtitle1" fontWeight={800}>
-                    {year}
-                  </Typography>
-                  <Chip
-                    label={list.length}
-                    size="small"
-                    sx={{ height: 22, fontWeight: 700, bgcolor: "action.hover" }}
-                  />
-                </Stack>
-                <Grid container spacing={1.25}>
-                  {list.map((t) => (
-                    <Grid size={{ xs: 6, sm: 4, md: 3, lg: 2 }} key={t.id}>
-                      <Card
-                        variant="outlined"
+                  <Paper key={year} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 } }}>
+                    <Stack direction="row" spacing={1} alignItems="center" mb={1.5}>
+                      <Box
                         sx={{
-                          height: "100%",
-                          position: "relative",
-                          borderRadius: 2.5,
-                          transition: "transform 0.15s, border-color 0.15s, box-shadow 0.15s",
-                          "&:hover": {
-                            transform: "translateY(-3px)",
-                            borderColor: "primary.main",
-                            boxShadow: 3,
-                          },
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          bgcolor: "primary.main",
                         }}
-                      >
-                        {isAuthenticated && (
-                          <Tooltip title="Ver plantel y sanciones">
-                            <IconButton
-                              size="small"
-                              component={RouterLink}
-                              to={`/torneos/${t.id}?tab=plantel`}
-                              onClick={(e) => e.stopPropagation()}
-                              sx={{
-                                position: "absolute",
-                                top: 6,
-                                left: 6,
-                                zIndex: 2,
-                                width: 26,
-                                height: 26,
-                                bgcolor: "background.paper",
-                                border: "1px solid",
-                                borderColor: "divider",
-                                color: "primary.main",
-                              }}
-                            >
-                              <Users size={13} />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                        {isAdmin && (
-                          <Stack
-                            direction="row"
-                            spacing={0.25}
-                            sx={{ position: "absolute", top: 6, right: 6, zIndex: 2 }}
+                      />
+                      <Typography variant="subtitle1" fontWeight={800}>
+                        {year}
+                      </Typography>
+                      <Chip
+                        label={list.length}
+                        size="small"
+                        sx={{ height: 22, fontWeight: 700, bgcolor: "action.hover" }}
+                      />
+                    </Stack>
+                    <Grid container spacing={1.25}>
+                      {list.map((t) => (
+                        <Grid size={{ xs: 6, sm: 4, md: 3, lg: 2 }} key={t.id}>
+                          <Card
+                            variant="outlined"
+                            sx={{
+                              height: "100%",
+                              position: "relative",
+                              borderRadius: 2.5,
+                              transition: "transform 0.15s, border-color 0.15s, box-shadow 0.15s",
+                              "&:hover": {
+                                transform: "translateY(-3px)",
+                                borderColor: "primary.main",
+                                boxShadow: 3,
+                              },
+                            }}
                           >
-                            <IconButton
-                              size="small"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                openEdit(t);
-                              }}
-                              sx={{ width: 26, height: 26, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                            >
-                              <Pencil size={13} />
-                            </IconButton>
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleDelete(t);
-                              }}
-                              sx={{ width: 26, height: 26, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
-                            >
-                              <Trash2 size={13} />
-                            </IconButton>
-                          </Stack>
-                        )}
-                        <CardActionArea
-                          component={RouterLink}
-                          to={`/torneos/${t.id}`}
-                          sx={{
-                            p: 2,
-                            height: "100%",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            textAlign: "center",
-                            gap: 1,
-                          }}
-                        >
-                          {t.campeonNombre ? (
-                            <Tooltip title={`Campeón: ${t.campeonNombre}`}>
-                              <Avatar
-                                variant="square"
-                                src={
-                                  t.campeonId === 1
-                                    ? "/escudo.png"
-                                    : t.campeonEscudo
-                                      ? apiUrl(`escudos/${t.campeonEscudo}`)
-                                      : undefined
-                                }
-                                alt={t.campeonNombre}
-                                sx={{ width: 52, height: 52, bgcolor: "transparent" }}
-                                imgProps={{ style: { objectFit: "contain" } }}
+                            {isAuthenticated && (
+                              <Tooltip title="Ver plantel y sanciones">
+                                <IconButton
+                                  size="small"
+                                  component={RouterLink}
+                                  to={`/torneos/${t.id}?tab=plantel`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  sx={{
+                                    position: "absolute",
+                                    top: 6,
+                                    left: 6,
+                                    zIndex: 2,
+                                    width: 26,
+                                    height: 26,
+                                    bgcolor: "background.paper",
+                                    border: "1px solid",
+                                    borderColor: "divider",
+                                    color: "primary.main",
+                                  }}
+                                >
+                                  <Users size={13} />
+                                </IconButton>
+                              </Tooltip>
+                            )}
+                            {isAdmin && (
+                              <Stack
+                                direction="row"
+                                spacing={0.25}
+                                sx={{ position: "absolute", top: 6, right: 6, zIndex: 2 }}
                               >
-                                <Trophy size={28} />
-                              </Avatar>
-                            </Tooltip>
-                          ) : (
-                            <Box
+                                <IconButton
+                                  size="small"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openEdit(t);
+                                  }}
+                                  sx={{ width: 26, height: 26, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                                >
+                                  <Pencil size={13} />
+                                </IconButton>
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleDelete(t);
+                                  }}
+                                  sx={{ width: 26, height: 26, bgcolor: "background.paper", border: "1px solid", borderColor: "divider" }}
+                                >
+                                  <Trash2 size={13} />
+                                </IconButton>
+                              </Stack>
+                            )}
+                            <CardActionArea
+                              component={RouterLink}
+                              to={`/torneos/${t.id}`}
                               sx={{
-                                width: 52,
-                                height: 52,
-                                borderRadius: "50%",
+                                p: 2,
+                                height: "100%",
                                 display: "flex",
+                                flexDirection: "column",
                                 alignItems: "center",
-                                justifyContent: "center",
-                                bgcolor: "rgba(30, 86, 153, 0.12)",
-                                color: "primary.main",
+                                justifyContent: "space-between",
+                                textAlign: "center",
+                                gap: 1,
                               }}
                             >
-                              <Trophy size={26} />
-                            </Box>
-                          )}
-                          <Box minWidth={0} width="100%">
-                            <Typography variant="subtitle2" fontWeight={800} noWrap>
-                              {t.tipoCategoriaNombre || "-"}
-                            </Typography>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                              sx={{
-                                display: "-webkit-box",
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: "vertical",
-                                overflow: "hidden",
-                                minHeight: 32,
-                              }}
-                            >
-                              {t.nombre}
-                            </Typography>
-                          </Box>
-                          <Chip
-                            label={t.estado === 1 ? "Finalizado" : "En curso"}
-                            color={t.estado === 1 ? "default" : "success"}
-                            size="small"
-                            sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }}
-                          />
-                        </CardActionArea>
-                      </Card>
+                              {t.campeonNombre ? (
+                                <Tooltip title={`Campeón: ${t.campeonNombre}`}>
+                                  <Avatar
+                                    variant="square"
+                                    src={
+                                      t.campeonId === 1
+                                        ? "/escudo.png"
+                                        : t.campeonEscudo
+                                          ? apiUrl(`escudos/${t.campeonEscudo}`)
+                                          : undefined
+                                    }
+                                    alt={t.campeonNombre}
+                                    sx={{ width: 52, height: 52, bgcolor: "transparent" }}
+                                    imgProps={{ style: { objectFit: "contain" } }}
+                                  >
+                                    <Trophy size={28} />
+                                  </Avatar>
+                                </Tooltip>
+                              ) : (
+                                <Box
+                                  sx={{
+                                    width: 52,
+                                    height: 52,
+                                    borderRadius: "50%",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    bgcolor: "rgba(30, 86, 153, 0.12)",
+                                    color: "primary.main",
+                                  }}
+                                >
+                                  <Trophy size={26} />
+                                </Box>
+                              )}
+                              <Box minWidth={0} width="100%">
+                                <Typography variant="subtitle2" fontWeight={800} noWrap>
+                                  {t.tipoCategoriaNombre || "-"}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  sx={{
+                                    display: "-webkit-box",
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: "vertical",
+                                    overflow: "hidden",
+                                    minHeight: 32,
+                                  }}
+                                >
+                                  {t.nombre}
+                                </Typography>
+                                {(t.dtNombre || t.dtBNombre) && (
+                                  <Typography
+                                    variant="caption"
+                                    color="text.secondary"
+                                    noWrap
+                                    sx={{ display: "block", fontSize: "0.68rem", opacity: 0.85, mt: 0.25 }}
+                                  >
+                                    {t.hasTalleresA && t.hasTalleresB && t.dtBNombre
+                                      ? `A: ${t.dtNombre || "-"} · B: ${t.dtBNombre}`
+                                      : `DT: ${t.dtNombre || t.dtBNombre}`}
+                                  </Typography>
+                                )}
+                              </Box>
+                              <Chip
+                                label={t.estado === 1 ? "Finalizado" : "En curso"}
+                                color={t.estado === 1 ? "default" : "success"}
+                                size="small"
+                                sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }}
+                              />
+                            </CardActionArea>
+                          </Card>
+                        </Grid>
+                      ))}
                     </Grid>
-                  ))}
-                </Grid>
-              </Paper>
-            ))}
-            {filteredItems.length === 0 && (
-              <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
-                <Typography color="text.secondary">Sin torneos</Typography>
-              </Paper>
-            )}
+                  </Paper>
+                ))}
+                {filteredItems.length === 0 && (
+                  <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+                    <Typography color="text.secondary">Sin torneos</Typography>
+                  </Paper>
+                )}
               </Stack>
             </Box>
           </Stack>
@@ -934,8 +1213,8 @@ export const TorneosPage = () => {
       })()}
 
       {tab === 1 && (
-        <Stack spacing={2.5}>
-          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+        <Stack spacing={2} sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
             <Button
               size="small"
               variant={soloCopas === "all" ? "contained" : "outlined"}
@@ -983,6 +1262,18 @@ export const TorneosPage = () => {
             >
               Nacionales
             </Button>
+            <Button
+              size="small"
+              variant={soloCopas === "anual" ? "contained" : "outlined"}
+              color="secondary"
+              onClick={() => {
+                setSoloCopas("anual");
+                setCampeonesFiltro([]);
+                setPage(0);
+              }}
+            >
+              Final Anual
+            </Button>
             {campeonesFiltro.length > 0 && (
               <>
                 <Button
@@ -1009,254 +1300,253 @@ export const TorneosPage = () => {
           </Stack>
 
           {/* Comparativa de Escudos Seleccionados */}
-          <Box sx={{ maxHeight: "calc(100vh - 410px)", overflowY: "auto", pr: 0.5 }}>
-          <Stack spacing={2.5}>
-          {selectedRanking.length > 0 && (
-            <Paper variant="outlined" sx={{ p: 2 }}>
-              <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
-                Comparativa de Títulos ({selectedRanking.length}{" "}
-                {selectedRanking.length === 1 ? "equipo seleccionado" : "equipos seleccionados"})
-              </Typography>
-              <Grid container spacing={1.5}>
-                {selectedRanking.map((r) => {
-                  const isTalleres = r.id === 1 || r.id === 2;
-                  const expandedCols = {
-                    xs: 12,
-                    sm: selectedRanking.length === 1 ? 12 : 6,
-                    md: Math.max(3, Math.floor(12 / selectedRanking.length)),
-                  };
-                  const topCats = Object.entries(r.categorias)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 4);
-                  return (
-                    <Grid size={expandedCols} key={r.key}>
-                      <Card
-                        variant="outlined"
-                        sx={{
-                          height: "100%",
-                          borderColor: isTalleres ? "primary.main" : "secondary.main",
-                          bgcolor: isTalleres
-                            ? "rgba(30, 86, 153, 0.12)"
-                            : "rgba(217, 39, 54, 0.10)",
-                        }}
-                      >
-                        <CardActionArea
-                          onClick={() => toggleCampeon(r.key)}
-                          sx={{ p: 2, height: "100%", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1.25 }}
-                        >
-                          <Stack direction="row" spacing={1.5} alignItems="center">
-                            <Avatar
-                              variant="square"
-                              src={r.id === 1 ? "/escudo.png" : r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
-                              alt={r.nombre}
-                              sx={{ width: 64, height: 64, bgcolor: "transparent" }}
-                              imgProps={{ style: { objectFit: "contain" } }}
-                            >
-                              {r.nombre?.[0]}
-                            </Avatar>
-                            <Box minWidth={0} flex={1}>
-                              <Typography variant="subtitle1" fontWeight={700} noWrap>
-                                {r.nombre}
-                              </Typography>
-                              <Chip
-                                label={`${r.count} ${r.count === 1 ? "título" : "títulos"}`}
-                                size="small"
-                                color={isTalleres ? "secondary" : "primary"}
-                                sx={{ height: 22, fontWeight: 800, mt: 0.25 }}
-                              />
-                            </Box>
-                          </Stack>
-                          <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                            <Chip size="small" variant="outlined" label={`Locales: ${r.locales}`} />
-                            <Chip size="small" variant="outlined" color="warning" label={`Copas: ${r.copas}`} />
-                            {r.nacionales > 0 && (
-                              <Chip size="small" variant="outlined" color="info" label={`Nac: ${r.nacionales}`} />
-                            )}
-                          </Stack>
-                          {topCats.length > 0 && (
-                            <Typography variant="caption" color="text.secondary">
-                              {topCats.map(([cat, cnt]) => `${cat}: ${cnt}`).join(" • ")}
-                            </Typography>
-                          )}
-                        </CardActionArea>
-                      </Card>
-                    </Grid>
-                  );
-                })}
-              </Grid>
-            </Paper>
-          )}
-
-          {/* Vitrina de Escudos y Títulos */}
-          {showAllGrid && (
-            <Paper variant="outlined" sx={{ p: 2 }}>
-              <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
-                Títulos por Equipo (hacé clic en uno o más escudos para comparar)
-              </Typography>
-              <Grid container spacing={1.25}>
-                {ranking.map((r) => {
-                  const selected = campeonesFiltro.includes(r.key);
-                  const isTalleres = r.id === 1 || r.id === 2;
-                  return (
-                    <Grid size={{ xs: 6, sm: 4, md: 2 }} key={r.key}>
-                      <Card
-                        variant="outlined"
-                        sx={{
-                          height: "100%",
-                          borderColor: selected
-                            ? "secondary.main"
-                            : isTalleres
-                              ? "primary.main"
-                              : "divider",
-                          bgcolor: selected
-                            ? "rgba(217, 39, 54, 0.14)"
-                            : isTalleres
-                              ? "rgba(30, 86, 153, 0.12)"
-                              : "transparent",
-                          transition: "transform 0.15s, border-color 0.15s",
-                          "&:hover": { transform: "translateY(-2px)", borderColor: "primary.main" },
-                        }}
-                      >
-                        <CardActionArea
-                          onClick={() => toggleCampeon(r.key)}
-                          sx={{
-                            p: 1,
-                            height: "100%",
-                            display: "flex",
-                            flexDirection: "column",
-                            justifyContent: "center",
-                            alignItems: "center",
-                            gap: 0.5,
-                          }}
-                        >
-                          <Avatar
-                            variant="square"
-                            src={r.id === 1 ? "/escudo.png" : r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
-                            alt={r.nombre}
-                            sx={{ width: 64, height: 64, bgcolor: "transparent" }}
-                            imgProps={{ style: { objectFit: "contain" } }}
+          <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
+            <Stack spacing={2.5}>
+              {selectedRanking.length > 0 && (
+                <Paper variant="outlined" sx={{ p: 2 }}>
+                  <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
+                    Comparativa de Títulos ({selectedRanking.length}{" "}
+                    {selectedRanking.length === 1 ? "equipo seleccionado" : "equipos seleccionados"})
+                  </Typography>
+                  <Grid container spacing={1.5}>
+                    {selectedRanking.map((r) => {
+                      const isTalleres = r.id === 1 || r.id === 2;
+                      const expandedCols = {
+                        xs: 12,
+                        sm: selectedRanking.length === 1 ? 12 : 6,
+                        md: Math.max(3, Math.floor(12 / selectedRanking.length)),
+                      };
+                      const topCats = Object.entries(r.categorias)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 4);
+                      return (
+                        <Grid size={expandedCols} key={r.key}>
+                          <Card
+                            variant="outlined"
+                            sx={{
+                              height: "100%",
+                              borderColor: isTalleres ? "primary.main" : "secondary.main",
+                              bgcolor: isTalleres
+                                ? "rgba(30, 86, 153, 0.12)"
+                                : "rgba(217, 39, 54, 0.10)",
+                            }}
                           >
-                            {r.nombre?.[0]}
-                          </Avatar>
-                          <Box textAlign="center" minWidth={0} width="100%">
-                            <Typography
-                              variant="caption"
-                              fontWeight={700}
-                              noWrap
-                              sx={{ display: "block", maxWidth: "100%" }}
+                            <CardActionArea
+                              onClick={() => toggleCampeon(r.key)}
+                              sx={{ p: 2, height: "100%", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 1.25 }}
                             >
-                              {r.nombre}
-                            </Typography>
-                            <Chip
-                              label={`${r.count}`}
-                              size="small"
-                              color={isTalleres ? "secondary" : "primary"}
-                              sx={{ height: 22, fontWeight: 800, mt: 0.25 }}
-                            />
-                          </Box>
-                        </CardActionArea>
-                      </Card>
-                    </Grid>
-                  );
-                })}
-              </Grid>
-            </Paper>
-          )}
+                              <Stack direction="row" spacing={1.5} alignItems="center">
+                                <Avatar
+                                  variant="square"
+                                  src={r.id === 1 ? "/escudo.png" : r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
+                                  alt={r.nombre}
+                                  sx={{ width: 64, height: 64, bgcolor: "transparent" }}
+                                  imgProps={{ style: { objectFit: "contain" } }}
+                                >
+                                  {r.nombre?.[0]}
+                                </Avatar>
+                                <Box minWidth={0} flex={1}>
+                                  <Typography variant="subtitle1" fontWeight={700} noWrap>
+                                    {r.nombre}
+                                  </Typography>
+                                  <Chip
+                                    label={`${r.count} ${r.count === 1 ? "título" : "títulos"}`}
+                                    size="small"
+                                    color={isTalleres ? "secondary" : "primary"}
+                                    sx={{ height: 22, fontWeight: 800, mt: 0.25 }}
+                                  />
+                                </Box>
+                              </Stack>
+                              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
+                                <Chip size="small" variant="outlined" label={`Locales: ${r.locales}`} />
+                                <Chip size="small" variant="outlined" color="warning" label={`Copas: ${r.copas}`} />
+                                {r.nacionales > 0 && (
+                                  <Chip size="small" variant="outlined" color="info" label={`Nac: ${r.nacionales}`} />
+                                )}
+                              </Stack>
+                              {topCats.length > 0 && (
+                                <Typography variant="caption" color="text.secondary">
+                                  {topCats.map(([cat, cnt]) => `${cat}: ${cnt}`).join(" • ")}
+                                </Typography>
+                              )}
+                            </CardActionArea>
+                          </Card>
+                        </Grid>
+                      );
+                    })}
+                  </Grid>
+                </Paper>
+              )}
 
-          <TableContainer
-            component={Paper}
-            variant="outlined"
-            sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto" }}
-          >
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Año</TableCell>
-                  <TableCell>Torneo / Copa</TableCell>
-                  <TableCell>Categoría</TableCell>
-                  <TableCell>Campeón</TableCell>
-                  <TableCell align="right">Ver</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {paginatedPalmares.map((t) => (
-                  <TableRow key={t.id} hover>
-                    <TableCell>{t.fecha}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>{t.nombre}</TableCell>
-                    <TableCell>{t.tipoCategoriaNombre || "-"}</TableCell>
-                    <TableCell>
-                      <Stack direction="row" alignItems="center" spacing={1}>
-                        {t.campeonEscudo && (
-                          <Avatar
-                            src={apiUrl(`escudos/${t.campeonEscudo}`)}
-                            sx={{ width: 24, height: 24, bgcolor: "transparent" }}
-                            imgProps={{ style: { objectFit: "contain" } }}
-                          />
-                        )}
-                        <Chip
-                          icon={<Trophy size={13} />}
-                          label={t.campeonNombre}
-                          color="warning"
-                          size="small"
-                          variant="outlined"
-                        />
-                      </Stack>
-                    </TableCell>
-                    <TableCell align="right">
-                      <IconButton
-                        size="small"
-                        component={RouterLink}
-                        to={`/torneos/${t.id}`}
-                        sx={{
-                          width: 34,
-                          height: 34,
-                          bgcolor: "action.hover",
-                          border: "1px solid",
-                          borderColor: "divider",
-                          color: "primary.main",
-                          "&:hover": {
-                            bgcolor: "primary.main",
-                            borderColor: "primary.main",
-                            color: "primary.contrastText",
-                          },
-                        }}
-                      >
-                        <BarChart3 size={17} />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {paginatedPalmares.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      Sin campeones registrados
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <TablePagination
-              component="div"
-              count={palmares.length}
-              page={page}
-              onPageChange={(_, p) => setPage(p)}
-              rowsPerPage={rowsPerPage}
-              onRowsPerPageChange={(e) => {
-                setRowsPerPage(parseInt(e.target.value, 10));
-                setPage(0);
-              }}
-              rowsPerPageOptions={[10, 25, 50]}
-              labelRowsPerPage="Filas:"
-            />
-          </TableContainer>
-          </Stack>
+              {/* Vitrina de Escudos y Títulos */}
+              {showAllGrid && (
+                <Paper variant="outlined" sx={{ p: 2 }}>
+                  <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
+                    Títulos por Equipo (hacé clic en uno o más escudos para comparar)
+                  </Typography>
+                  <Grid container spacing={1.25}>
+                    {ranking.map((r) => {
+                      const selected = campeonesFiltro.includes(r.key);
+                      const isTalleres = r.id === 1 || r.id === 2;
+                      return (
+                        <Grid size={{ xs: 6, sm: 4, md: 2 }} key={r.key}>
+                          <Card
+                            variant="outlined"
+                            sx={{
+                              height: "100%",
+                              borderColor: selected
+                                ? "secondary.main"
+                                : isTalleres
+                                  ? "primary.main"
+                                  : "divider",
+                              bgcolor: selected
+                                ? "rgba(217, 39, 54, 0.14)"
+                                : isTalleres
+                                  ? "rgba(30, 86, 153, 0.12)"
+                                  : "transparent",
+                              transition: "transform 0.15s, border-color 0.15s",
+                              "&:hover": { transform: "translateY(-2px)", borderColor: "primary.main" },
+                            }}
+                          >
+                            <CardActionArea
+                              onClick={() => toggleCampeon(r.key)}
+                              sx={{
+                                p: 1,
+                                height: "100%",
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "center",
+                                alignItems: "center",
+                                gap: 0.5,
+                              }}
+                            >
+                              <Avatar
+                                variant="square"
+                                src={r.id === 1 ? "/escudo.png" : r.escudo ? apiUrl(`escudos/${r.escudo}`) : undefined}
+                                alt={r.nombre}
+                                sx={{ width: 64, height: 64, bgcolor: "transparent" }}
+                                imgProps={{ style: { objectFit: "contain" } }}
+                              >
+                                {r.nombre?.[0]}
+                              </Avatar>
+                              <Box textAlign="center" minWidth={0} width="100%">
+                                <Typography
+                                  variant="caption"
+                                  fontWeight={700}
+                                  noWrap
+                                  sx={{ display: "block", maxWidth: "100%" }}
+                                >
+                                  {r.nombre}
+                                </Typography>
+                                <Chip
+                                  label={`${r.count}`}
+                                  size="small"
+                                  color={isTalleres ? "secondary" : "primary"}
+                                  sx={{ height: 22, fontWeight: 800, mt: 0.25 }}
+                                />
+                              </Box>
+                            </CardActionArea>
+                          </Card>
+                        </Grid>
+                      );
+                    })}
+                  </Grid>
+                </Paper>
+              )}
+
+              <TableContainer
+                component={Paper}
+                variant="outlined"
+              >
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Año</TableCell>
+                      <TableCell>Torneo / Copa</TableCell>
+                      <TableCell>Categoría</TableCell>
+                      <TableCell>Campeón</TableCell>
+                      <TableCell align="right">Ver</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {paginatedPalmares.map((t) => (
+                      <TableRow key={t.id} hover>
+                        <TableCell>{t.fecha}</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>{t.nombre}</TableCell>
+                        <TableCell>{t.tipoCategoriaNombre || "-"}</TableCell>
+                        <TableCell>
+                          <Stack direction="row" alignItems="center" spacing={1}>
+                            {t.campeonEscudo && (
+                              <Avatar
+                                src={apiUrl(`escudos/${t.campeonEscudo}`)}
+                                sx={{ width: 24, height: 24, bgcolor: "transparent" }}
+                                imgProps={{ style: { objectFit: "contain" } }}
+                              />
+                            )}
+                            <Chip
+                              icon={<Trophy size={13} />}
+                              label={t.campeonNombre}
+                              color="warning"
+                              size="small"
+                              variant="outlined"
+                            />
+                          </Stack>
+                        </TableCell>
+                        <TableCell align="right">
+                          <IconButton
+                            size="small"
+                            component={RouterLink}
+                            to={`/torneos/${t.id}`}
+                            sx={{
+                              width: 34,
+                              height: 34,
+                              bgcolor: "action.hover",
+                              border: "1px solid",
+                              borderColor: "divider",
+                              color: "primary.main",
+                              "&:hover": {
+                                bgcolor: "primary.main",
+                                borderColor: "primary.main",
+                                color: "primary.contrastText",
+                              },
+                            }}
+                          >
+                            <BarChart3 size={17} />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {paginatedPalmares.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={5} align="center">
+                          Sin campeones registrados
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+                <TablePagination
+                  component="div"
+                  count={palmares.length}
+                  page={page}
+                  onPageChange={(_, p) => setPage(p)}
+                  rowsPerPage={rowsPerPage}
+                  onRowsPerPageChange={(e) => {
+                    setRowsPerPage(parseInt(e.target.value, 10));
+                    setPage(0);
+                  }}
+                  rowsPerPageOptions={[10, 25, 50]}
+                  labelRowsPerPage="Filas:"
+                />
+              </TableContainer>
+            </Stack>
           </Box>
         </Stack>
       )}
 
       {tab === 2 && (
-        <Stack spacing={2}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
+        <Stack spacing={2} sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ flexShrink: 0 }}>
             <Typography variant="subtitle1" fontWeight={700}>
               Próximos Partidos de Talleres
             </Typography>
@@ -1273,7 +1563,7 @@ export const TorneosPage = () => {
           <TableContainer
             component={Paper}
             variant="outlined"
-            sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto" }}
+            sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}
           >
             <Table size="small">
               <TableHead>
@@ -1332,13 +1622,6 @@ export const TorneosPage = () => {
       )}
 
       {tab === 3 && (() => {
-        const qJug = jugadorSearch.trim().toLowerCase();
-        const filteredPlantel = qJug
-          ? plantelGlobal.filter((p) =>
-            `${p.apellido || ""} ${p.nombre || ""}`.toLowerCase().includes(qJug)
-          )
-          : plantelGlobal;
-
         const sortedPlantel = [...filteredPlantel].sort((a, b) => {
           const dir = plSortDir === "asc" ? 1 : -1;
           if (plSortBy === "jugador") {
@@ -1350,17 +1633,8 @@ export const TorneosPage = () => {
         });
 
         return (
-          <Stack spacing={2}>
-            <Stack direction="row" justifyContent="flex-end">
-              <Chip
-                size="small"
-                color="primary"
-                variant="outlined"
-                label={`${sortedPlantel.length} ${sortedPlantel.length === 1 ? "jugador" : "jugadores"}`}
-                sx={{ fontWeight: 700 }}
-              />
-            </Stack>
-            <Box sx={{ maxHeight: { xs: "62vh", md: "calc(100vh - 340px)" }, overflowY: "auto", pr: 0.5 }}>
+          <Stack spacing={2} sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+            <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
               <Grid container spacing={1.5}>
                 {sortedPlantel.map((p) => {
                   const initials = `${(p.apellido || "")[0] || ""}${(p.nombre || "")[0] || ""}`.toUpperCase();
@@ -1459,10 +1733,194 @@ export const TorneosPage = () => {
         );
       })()}
 
+      {tab === 4 && (() => {
+        const sortedCt = [...filteredCt].sort((a, b) => {
+          const dir = ctSortDir === "asc" ? 1 : -1;
+          if (ctSortBy === "dt") {
+            const na = `${a.apellido || ""}, ${a.nombre || ""}`;
+            const nb = `${b.apellido || ""}, ${b.nombre || ""}`;
+            return na.localeCompare(nb, "es") * dir;
+          }
+          const diff = ((Number(a[ctSortBy]) || 0) - (Number(b[ctSortBy]) || 0)) * dir;
+          if (diff !== 0) return diff;
+          return ((Number(b.efectividad) || 0) - (Number(a.efectividad) || 0)) || ((Number(b.pj) || 0) - (Number(a.pj) || 0));
+        });
+
+        const getEffColor = (pct) => {
+          if (pct >= 65) return "success";
+          if (pct >= 45) return "warning";
+          return "error";
+        };
+
+        return (
+          <Stack spacing={2} sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+            <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
+              <Grid container spacing={1.5}>
+                {sortedCt.map((d) => {
+                  const initials = `${(d.apellido || "")[0] || ""}${(d.nombre || "")[0] || ""}`.toUpperCase();
+                  const effColor = getEffColor(Number(d.efectividad || 0));
+                  return (
+                    <Grid size={{ xs: 12, sm: 6, md: 4, lg: 3 }} key={d.personaId}>
+                      <Paper
+                        variant="outlined"
+                        sx={{
+                          p: 2,
+                          height: "100%",
+                          borderRadius: 3,
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 1.25,
+                          transition: "box-shadow 0.15s, border-color 0.15s",
+                          "&:hover": { boxShadow: 3, borderColor: "primary.main" },
+                        }}
+                      >
+                        <Stack direction="row" spacing={1.5} alignItems="center">
+                          <Avatar
+                            src={d.tieneFoto ? apiUrl(`personas/${d.personaId}/foto`) : undefined}
+                            alt={`${d.apellido}, ${d.nombre}`}
+                            sx={{ width: 50, height: 50, bgcolor: "primary.main", fontWeight: 800, fontSize: "0.95rem" }}
+                          >
+                            {initials}
+                          </Avatar>
+                          <Box minWidth={0} flex={1}>
+                            <Stack direction="row" spacing={0.5} alignItems="center">
+                              <Typography variant="subtitle2" fontWeight={800} noWrap>
+                                {d.apellido}, {d.nombre}
+                              </Typography>
+                            </Stack>
+                            <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap mt={0.25}>
+                              <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                                {d.torneos} {d.torneos === 1 ? "torneo" : "torneos"}
+                              </Typography>
+                              {Number(d.titulos) > 0 && (
+                                <Chip
+                                  size="small"
+                                  icon={<Trophy size={12} />}
+                                  label={`${d.titulos}`}
+                                  color="warning"
+                                  variant="outlined"
+                                  sx={{ height: 20, fontWeight: 800, "& .MuiChip-label": { px: 0.75 } }}
+                                />
+                              )}
+                            </Stack>
+                          </Box>
+                          <Tooltip title="Ver detalle del DT">
+                            <IconButton size="small" color="primary" onClick={() => setCtPersonaId(d.personaId)}>
+                              <BarChart3 size={17} />
+                            </IconButton>
+                          </Tooltip>
+                        </Stack>
+
+                        {Array.isArray(d.categorias) && d.categorias.length > 0 && (
+                          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                            {d.categorias.slice(0, 4).map((cat) => (
+                              <Chip
+                                key={cat}
+                                size="small"
+                                label={cat}
+                                sx={{ height: 20, fontSize: "0.67rem", fontWeight: 700, bgcolor: "action.hover" }}
+                              />
+                            ))}
+                            {d.categorias.length > 4 && (
+                              <Chip
+                                size="small"
+                                label={`+${d.categorias.length - 4}`}
+                                sx={{ height: 20, fontSize: "0.67rem", fontWeight: 700, bgcolor: "action.hover" }}
+                              />
+                            )}
+                          </Stack>
+                        )}
+
+                        <Box>
+                          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={0.4}>
+                            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                              Efectividad ({d.pctPg}% vic.)
+                            </Typography>
+                            <Typography variant="caption" fontWeight={800} color={`${effColor}.main`}>
+                              {d.efectividad}%
+                            </Typography>
+                          </Stack>
+                          <LinearProgress
+                            variant="determinate"
+                            value={Math.min(100, Math.max(0, Number(d.efectividad || 0)))}
+                            color={effColor}
+                            sx={{ height: 7, borderRadius: 3.5 }}
+                          />
+                        </Box>
+
+                        <Box
+                          sx={{
+                            mt: "auto",
+                            display: "grid",
+                            gridTemplateColumns: "repeat(4, 1fr)",
+                            gap: 0.75,
+                            textAlign: "center",
+                            p: 1,
+                            borderRadius: 2,
+                            bgcolor: "action.hover",
+                          }}
+                        >
+                          {[
+                            ["PJ", d.pj],
+                            ["PG", d.pg],
+                            ["PE", d.pe],
+                            ["PP", d.pp],
+                            ["GF", d.gf],
+                            ["GC", d.gc],
+                            ["GF/PJ", d.gfPj],
+                            ["GC/PJ", d.gcPj],
+                          ].map(([lbl, val]) => (
+                            <Box key={lbl}>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{ fontSize: "0.64rem", fontWeight: 700, display: "block" }}
+                              >
+                                {lbl}
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                fontWeight={800}
+                                color={
+                                  lbl === "PG"
+                                    ? "success.main"
+                                    : lbl === "PP" && Number(val) > 0
+                                      ? "error.main"
+                                      : "text.primary"
+                                }
+                              >
+                                {val}
+                              </Typography>
+                            </Box>
+                          ))}
+                        </Box>
+                      </Paper>
+                    </Grid>
+                  );
+                })}
+                {sortedCt.length === 0 && (
+                  <Grid size={{ xs: 12 }}>
+                    <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+                      <Typography color="text.secondary">Sin directores técnicos para mostrar</Typography>
+                    </Paper>
+                  </Grid>
+                )}
+              </Grid>
+            </Box>
+          </Stack>
+        );
+      })()}
+
       <JugadorHistorialDialog
         personaId={histPersonaId}
         open={Boolean(histPersonaId)}
         onClose={() => setHistPersonaId(null)}
+      />
+
+      <CuerpoTecnicoDialog
+        personaId={ctPersonaId}
+        open={Boolean(ctPersonaId)}
+        onClose={() => setCtPersonaId(null)}
       />
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
@@ -1576,6 +2034,56 @@ export const TorneosPage = () => {
                   </Select>
                 </FormControl>
               </Grid>
+              {(() => {
+                const hasA = torneoClubes.some((c) => Number(c.equipoId) === 1);
+                const hasB = torneoClubes.some((c) => Number(c.equipoId) === 2);
+                if (hasA && hasB) {
+                  return (
+                    <>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <Autocomplete
+                          size="small"
+                          options={allPersonas}
+                          value={allPersonas.find((p) => Number(p.id) === Number(form.dtId)) || null}
+                          onChange={(_, v) => setForm({ ...form, dtId: v ? Number(v.id) : 0 })}
+                          getOptionLabel={(o) => `${o.apellido || ""}, ${o.nombre || ""}`.trim()}
+                          isOptionEqualToValue={(o, v) => Number(o.id) === Number(v.id)}
+                          renderInput={(params) => <TextField {...params} label="DT — Talleres A" />}
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <Autocomplete
+                          size="small"
+                          options={allPersonas}
+                          value={allPersonas.find((p) => Number(p.id) === Number(form.dtBId)) || null}
+                          onChange={(_, v) => setForm({ ...form, dtBId: v ? Number(v.id) : 0 })}
+                          getOptionLabel={(o) => `${o.apellido || ""}, ${o.nombre || ""}`.trim()}
+                          isOptionEqualToValue={(o, v) => Number(o.id) === Number(v.id)}
+                          renderInput={(params) => <TextField {...params} label="DT — Talleres B" />}
+                        />
+                      </Grid>
+                    </>
+                  );
+                }
+                return (
+                  <Grid size={{ xs: 12 }}>
+                    <Autocomplete
+                      size="small"
+                      options={allPersonas}
+                      value={allPersonas.find((p) => Number(p.id) === Number(form.dtId)) || null}
+                      onChange={(_, v) => setForm({ ...form, dtId: v ? Number(v.id) : 0 })}
+                      getOptionLabel={(o) => `${o.apellido || ""}, ${o.nombre || ""}`.trim()}
+                      isOptionEqualToValue={(o, v) => Number(o.id) === Number(v.id)}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label={hasB && !hasA ? "Director Técnico (DT — Talleres B)" : "Director Técnico (DT)"}
+                        />
+                      )}
+                    />
+                  </Grid>
+                );
+              })()}
               {editingId && (
                 <>
                   <Grid size={{ xs: 12, sm: form.zona >= 2 ? 4 : 12 }}>

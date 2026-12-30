@@ -6,6 +6,8 @@ import {
   createTorneo,
   deletePartido,
   deleteTorneo,
+  getCuerpoTecnico,
+  getCuerpoTecnicoDetalle,
   getPlantelGlobal,
   getTablaGeneral,
   getTorneo,
@@ -26,6 +28,8 @@ const router = express.Router();
 
 // Lectura pública
 router.get('/', listTorneos);
+router.get('/cuerpo-tecnico', getCuerpoTecnico);
+router.get('/cuerpo-tecnico/:personaId/detalle', getCuerpoTecnicoDetalle);
 router.get('/plantel-global', getPlantelGlobal);
 router.get('/tabla-general', getTablaGeneral);
 router.get('/:id', getTorneo);
