@@ -14,6 +14,8 @@ class PlanillaModel {
               p.EquipoIdVisitante AS equipoVisitanteId, TRIM(ev.EquipoNombre) AS equipoVisitanteNombre,
               (SELECT ce2.ClubEscudo FROM clubequipo ce2 WHERE ce2.EquipoId = p.EquipoIdVisitante AND LENGTH(TRIM(ce2.ClubEscudo)) > 0 LIMIT 1) AS visitanteEscudo,
               p.PartidoVisitante AS golesVisitante,
+              COALESCE(p.PartidoPenalesLocal, 0) AS penalesLocal,
+              COALESCE(p.PartidoPenalesVisitante, 0) AS penalesVisitante,
               p.PartidoCerrado AS cerrado,
               COALESCE(p.PartidoVideo, '') AS video
        FROM partido p
@@ -249,6 +251,8 @@ class PlanillaModel {
               (SELECT pf.PartidoLocal FROM partido pf WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalGolesLocal,
               (SELECT pf.EquipoIdVisitante FROM partido pf WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalVisitanteId,
               (SELECT pf.PartidoVisitante FROM partido pf WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalGolesVisitante,
+              (SELECT COALESCE(pf.PartidoPenalesLocal, 0) FROM partido pf WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalPenalesLocal,
+              (SELECT COALESCE(pf.PartidoPenalesVisitante, 0) FROM partido pf WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalPenalesVisitante,
               (SELECT ce1.ClubEscudo FROM partido pf INNER JOIN clubequipo ce1 ON ce1.EquipoId = pf.EquipoIdLocal WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 AND LENGTH(TRIM(ce1.ClubEscudo)) > 0 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalLocalEscudo,
               (SELECT ce2.ClubEscudo FROM partido pf INNER JOIN clubequipo ce2 ON ce2.EquipoId = pf.EquipoIdVisitante WHERE pf.TorneoId = t.TorneoId AND pf.PartidoFechaNro = 21 AND pf.PartidoCerrado = 1 AND LENGTH(TRIM(ce2.ClubEscudo)) > 0 ORDER BY pf.PartidoId DESC LIMIT 1) AS finalVisitanteEscudo,
               SUM(CASE WHEN pp.PlantelSuspendido > 0 AND pp.PlantelSuspendido < 3 THEN 0 ELSE 1 END) AS pj,
@@ -315,6 +319,8 @@ class PlanillaModel {
               p.EquipoIdVisitante AS equipoVisitanteId, TRIM(ev.EquipoNombre) AS equipoVisitanteNombre,
               (SELECT ce2.ClubEscudo FROM clubequipo ce2 WHERE ce2.EquipoId = p.EquipoIdVisitante AND LENGTH(TRIM(ce2.ClubEscudo)) > 0 LIMIT 1) AS visitanteEscudo,
               p.PartidoVisitante AS golesVisitante,
+              COALESCE(p.PartidoPenalesLocal, 0) AS penalesLocal,
+              COALESCE(p.PartidoPenalesVisitante, 0) AS penalesVisitante,
               pp.PlantelGol AS gol, pp.PlantelAmarilla AS amarilla, pp.PlantelAzul AS azul,
               pp.PlantelFalta AS falta, pp.PlantelSuspendido AS suspendido
        FROM partidoplantel pp
