@@ -569,7 +569,7 @@ export const TorneosPage = () => {
         <Typography variant="h5" fontWeight={700}>
           Torneos y Campeones
         </Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
           Consultá tabla de posiciones, fixture, resultados y campeones históricos.
         </Typography>
       </Box>
@@ -654,13 +654,54 @@ export const TorneosPage = () => {
                   onDelete: () => setCtEstado("all"),
                 });
               }
+              if (tab === 3) {
+                const plLabels = {
+                  jugador: "Jugador",
+                  pj: "PJ",
+                  gol: "Goles",
+                  amarilla: "Am.",
+                  azul: "Az.",
+                  falta: "Faltas",
+                  suspendido: "Susp.",
+                };
+                const isDefaultPl = plSortBy === "pj" && plSortDir === "desc";
+                activeChips.push({
+                  key: "plsort",
+                  label: `Orden: ${plLabels[plSortBy] || plSortBy} ${plSortDir === "asc" ? "↑" : "↓"}`,
+                  onClick: () => setPlSortDir((d) => (d === "asc" ? "desc" : "asc")),
+                  onDelete: isDefaultPl ? undefined : () => { setPlSortBy("pj"); setPlSortDir("desc"); },
+                  color: isDefaultPl ? "default" : "primary",
+                });
+              }
+              if (tab === 4) {
+                const ctLabels = {
+                  dt: "DT",
+                  titulos: "Títulos",
+                  efectividad: "Efectividad %",
+                  torneos: "Torneos",
+                  pj: "PJ",
+                  pg: "PG",
+                  pp: "PP",
+                  gf: "GF",
+                  dif: "DIF",
+                };
+                const isDefaultCt = ctSortBy === "titulos" && ctSortDir === "desc";
+                activeChips.push({
+                  key: "ctsort",
+                  label: `Orden: ${ctLabels[ctSortBy] || ctSortBy} ${ctSortDir === "asc" ? "↑" : "↓"}`,
+                  onClick: () => setCtSortDir((d) => (d === "asc" ? "desc" : "asc")),
+                  onDelete: isDefaultCt ? undefined : () => { setCtSortBy("titulos"); setCtSortDir("desc"); },
+                  color: isDefaultCt ? "default" : "primary",
+                });
+              }
               return activeChips.map((c) => (
                 <Chip
                   key={c.key}
                   size="small"
-                  color="primary"
+                  color={c.color || "primary"}
                   variant="outlined"
                   label={c.label}
+                  onClick={c.onClick}
                   onDelete={c.onDelete}
                   sx={{ fontWeight: 600 }}
                 />
@@ -928,6 +969,7 @@ export const TorneosPage = () => {
                     ["torneos", "Torneos"],
                     ["pj", "PJ"],
                     ["pg", "PG"],
+                    ["pp", "PP"],
                     ["gf", "GF"],
                     ["dif", "DIF"],
                   ].map(([col, label]) => (

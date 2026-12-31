@@ -414,6 +414,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                 gridTemplateColumns: { xs: "repeat(4, 1fr)", sm: "repeat(7, 1fr)" },
                 gap: { xs: 0.75, sm: 1.25 },
                 flexShrink: 0,
+                pt: 1,
               }}
             >
               {[
@@ -444,8 +445,13 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                     flexDirection: "column",
                     justifyContent: "space-between",
                     cursor: "pointer",
-                    transition: "border-color 0.15s, transform 0.15s",
-                    "&:hover": { borderColor: "primary.main", transform: "translateY(-2px)" },
+                    transition: "border-color 0.15s, transform 0.15s, box-shadow 0.15s",
+
+                    "&:hover": {
+                      borderColor: "primary.main",
+                      transform: "translateY(-3px)",
+                      boxShadow: "0 4px 12px rgba(30, 86, 153, 0.18)",
+                    },
                   }}
                 >
                   <Stack direction="row" spacing={0.35} alignItems="center" justifyContent="center" sx={{ color }}>
@@ -525,24 +531,65 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                 )}
               </Stack>
 
-              <ToggleButtonGroup
-                size="small"
-                exclusive
-                value={viewMode}
-                onChange={(_, v) => {
-                  if (v) setViewMode(v);
-                }}
-                sx={{ height: 28 }}
+              <Stack
+                direction="row"
+                spacing={1}
+                alignItems="center"
+                flexWrap="wrap"
+                useFlexGap
               >
-                <ToggleButton value="lista" sx={{ px: 1.1, gap: 0.5, fontSize: "0.72rem", fontWeight: 700 }}>
-                  <LayoutGrid size={13} />
-                  Lista
-                </ToggleButton>
-                <ToggleButton value="progresion" sx={{ px: 1.1, gap: 0.5, fontSize: "0.72rem", fontWeight: 700 }}>
-                  <LineChartIcon size={13} />
-                  Progresión
-                </ToggleButton>
-              </ToggleButtonGroup>
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={viewMode}
+                  onChange={(_, v) => {
+                    if (v) setViewMode(v);
+                  }}
+                  sx={{ height: 28 }}
+                >
+                  <ToggleButton
+                    value="lista"
+                    sx={{ px: 1.1, gap: 0.5, fontSize: "0.72rem", fontWeight: 700 }}
+                  >
+                    <LayoutGrid size={13} />
+                    Lista
+                  </ToggleButton>
+
+                  <ToggleButton
+                    value="progresion"
+                    sx={{ px: 1.1, gap: 0.5, fontSize: "0.72rem", fontWeight: 700 }}
+                  >
+                    <LineChartIcon size={13} />
+                    Progresión
+                  </ToggleButton>
+                </ToggleButtonGroup>
+
+                {viewMode === "progresion" && (
+                  <ToggleButtonGroup
+                    size="small"
+                    exclusive
+                    value={progGroupBy}
+                    onChange={(_, v) => {
+                      if (v) setProgGroupBy(v);
+                    }}
+                    sx={{ height: 28 }}
+                  >
+                    <ToggleButton
+                      value="anio"
+                      sx={{ px: 1.2, fontSize: "0.72rem", fontWeight: 700 }}
+                    >
+                      Por Año
+                    </ToggleButton>
+
+                    <ToggleButton
+                      value="torneo"
+                      sx={{ px: 1.2, fontSize: "0.72rem", fontWeight: 700 }}
+                    >
+                      Por Torneo
+                    </ToggleButton>
+                  </ToggleButtonGroup>
+                )}
+              </Stack>
             </Stack>
 
             <Collapse in={filtersOpen} sx={{ flexShrink: 0 }}>
@@ -633,25 +680,7 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
 
                   return (
                     <Stack spacing={1.5}>
-                      {/* Controls Bar */}
-                      <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
-                        <ToggleButtonGroup
-                          size="small"
-                          exclusive
-                          value={progGroupBy}
-                          onChange={(_, v) => {
-                            if (v) setProgGroupBy(v);
-                          }}
-                          sx={{ height: 28 }}
-                        >
-                          <ToggleButton value="anio" sx={{ px: 1.2, fontSize: "0.72rem", fontWeight: 700 }}>
-                            Por Año
-                          </ToggleButton>
-                          <ToggleButton value="torneo" sx={{ px: 1.2, fontSize: "0.72rem", fontWeight: 700 }}>
-                            Por Torneo
-                          </ToggleButton>
-                        </ToggleButtonGroup>
-                      </Stack>
+
 
                       {/* 1. Goles + Goles/PJ */}
                       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2.5 }}>
@@ -886,124 +915,124 @@ export const JugadorHistorialDialog = ({ open, personaId, onClose }) => {
                 })()}
               </Box>
             ) : (
-            <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
-              {(() => {
-                const byYear = new Map();
-                for (const t of filtered) {
-                  const y = String(t.torneoFecha || "Sin año");
-                  if (!byYear.has(y)) byYear.set(y, []);
-                  byYear.get(y).push(t);
-                }
-                const years = Array.from(byYear.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+              <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pr: 0.5 }}>
+                {(() => {
+                  const byYear = new Map();
+                  for (const t of filtered) {
+                    const y = String(t.torneoFecha || "Sin año");
+                    if (!byYear.has(y)) byYear.set(y, []);
+                    byYear.get(y).push(t);
+                  }
+                  const years = Array.from(byYear.entries()).sort((a, b) => b[0].localeCompare(a[0]));
 
-                if (years.length === 0) {
+                  if (years.length === 0) {
+                    return (
+                      <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
+                        <Typography color="text.secondary">Sin registros</Typography>
+                      </Paper>
+                    );
+                  }
+
                   return (
-                    <Paper variant="outlined" sx={{ p: 4, textAlign: "center" }}>
-                      <Typography color="text.secondary">Sin registros</Typography>
-                    </Paper>
-                  );
-                }
-
-                return (
-                  <Stack spacing={2.5}>
-                    {years.map(([year, items]) => (
-                      <Box key={year}>
-                        <Stack direction="row" spacing={1} alignItems="center" mb={1}>
-                          <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "primary.main" }} />
-                          <Typography variant="subtitle2" fontWeight={800}>
-                            {year}
-                          </Typography>
-                          <Chip
-                            label={items.length}
-                            size="small"
-                            sx={{ height: 20, fontWeight: 700, bgcolor: "action.hover" }}
-                          />
-                        </Stack>
-                        <Grid container spacing={1.25}>
-                          {items.map((t) => (
-                            <Grid size={{ xs: 12, sm: 6 }} key={t.torneoId}>
-                              <Paper
-                                variant="outlined"
-                                onClick={() =>
-                                  setTorneoSearch((prev) =>
-                                    prev.toLowerCase() === String(t.torneoNombre || "").toLowerCase()
-                                      ? ""
-                                      : t.torneoNombre || ""
-                                  )
-                                }
-                                sx={{
-                                  p: 1.5,
-                                  height: "100%",
-                                  borderRadius: 2.5,
-                                  display: "flex",
-                                  flexDirection: "column",
-                                  justifyContent: "space-between",
-                                  gap: 1,
-                                  cursor: "pointer",
-                                  "&:hover": { borderColor: "primary.main", boxShadow: 2 },
-                                }}
-                              >
-                                <Box>
-                                  <Typography variant="subtitle2" fontWeight={800} noWrap>
-                                    {t.torneoNombre}
-                                  </Typography>
-                                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                                    {t.categoria}
-                                  </Typography>
-                                </Box>
-                                <Box
+                    <Stack spacing={2.5}>
+                      {years.map(([year, items]) => (
+                        <Box key={year}>
+                          <Stack direction="row" spacing={1} alignItems="center" mb={1}>
+                            <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "primary.main" }} />
+                            <Typography variant="subtitle2" fontWeight={800}>
+                              {year}
+                            </Typography>
+                            <Chip
+                              label={items.length}
+                              size="small"
+                              sx={{ height: 20, fontWeight: 700, bgcolor: "action.hover" }}
+                            />
+                          </Stack>
+                          <Grid container spacing={1.25}>
+                            {items.map((t) => (
+                              <Grid size={{ xs: 12, sm: 6 }} key={t.torneoId}>
+                                <Paper
+                                  variant="outlined"
+                                  onClick={() =>
+                                    setTorneoSearch((prev) =>
+                                      prev.toLowerCase() === String(t.torneoNombre || "").toLowerCase()
+                                        ? ""
+                                        : t.torneoNombre || ""
+                                    )
+                                  }
                                   sx={{
-                                    display: "grid",
-                                    gridTemplateColumns: "repeat(6, 1fr)",
-                                    gap: 0.5,
-                                    textAlign: "center",
-                                    p: 0.75,
-                                    borderRadius: 1.75,
-                                    bgcolor: "action.hover",
+                                    p: 1.5,
+                                    height: "100%",
+                                    borderRadius: 2.5,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    justifyContent: "space-between",
+                                    gap: 1,
+                                    cursor: "pointer",
+                                    "&:hover": { borderColor: "primary.main", boxShadow: 2 },
                                   }}
                                 >
-                                  {[
-                                    ["PJ", t.pj],
-                                    ["GOL", t.gol],
-                                    ["AM", t.amarilla],
-                                    ["AZ", t.azul],
-                                    ["FAL", t.falta],
-                                    ["SUSP", t.suspendido],
-                                  ].map(([lbl, val]) => (
-                                    <Box key={lbl}>
-                                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.62rem", fontWeight: 700, display: "block" }}>
-                                        {lbl}
-                                      </Typography>
-                                      <Typography
-                                        variant="body2"
-                                        fontWeight={800}
-                                        color={
-                                          lbl === "GOL" && Number(val) > 0
-                                            ? "success.main"
-                                            : lbl === "AM" && Number(val) > 0
-                                              ? "warning.main"
-                                              : lbl === "AZ" && Number(val) > 0
-                                                ? "primary.main"
-                                                : lbl === "SUSP" && Number(val) > 0
-                                                  ? "error.main"
-                                                  : "text.primary"
-                                        }
-                                      >
-                                        {val}
-                                      </Typography>
-                                    </Box>
-                                  ))}
-                                </Box>
-                              </Paper>
-                            </Grid>
-                          ))}
-                        </Grid>
-                      </Box>
-                    ))}
-                  </Stack>
-                );
-              })()}
-            </Box>
+                                  <Box>
+                                    <Typography variant="subtitle2" fontWeight={800} noWrap>
+                                      {t.torneoNombre}
+                                    </Typography>
+                                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                                      {t.categoria}
+                                    </Typography>
+                                  </Box>
+                                  <Box
+                                    sx={{
+                                      display: "grid",
+                                      gridTemplateColumns: "repeat(6, 1fr)",
+                                      gap: 0.5,
+                                      textAlign: "center",
+                                      p: 0.75,
+                                      borderRadius: 1.75,
+                                      bgcolor: "action.hover",
+                                    }}
+                                  >
+                                    {[
+                                      ["PJ", t.pj],
+                                      ["GOL", t.gol],
+                                      ["AM", t.amarilla],
+                                      ["AZ", t.azul],
+                                      ["FAL", t.falta],
+                                      ["SUSP", t.suspendido],
+                                    ].map(([lbl, val]) => (
+                                      <Box key={lbl}>
+                                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.62rem", fontWeight: 700, display: "block" }}>
+                                          {lbl}
+                                        </Typography>
+                                        <Typography
+                                          variant="body2"
+                                          fontWeight={800}
+                                          color={
+                                            lbl === "GOL" && Number(val) > 0
+                                              ? "success.main"
+                                              : lbl === "AM" && Number(val) > 0
+                                                ? "warning.main"
+                                                : lbl === "AZ" && Number(val) > 0
+                                                  ? "primary.main"
+                                                  : lbl === "SUSP" && Number(val) > 0
+                                                    ? "error.main"
+                                                    : "text.primary"
+                                          }
+                                        >
+                                          {val}
+                                        </Typography>
+                                      </Box>
+                                    ))}
+                                  </Box>
+                                </Paper>
+                              </Grid>
+                            ))}
+                          </Grid>
+                        </Box>
+                      ))}
+                    </Stack>
+                  );
+                })()}
+              </Box>
             )}
           </Stack>
         )}
